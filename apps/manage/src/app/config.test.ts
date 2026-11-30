@@ -76,12 +76,13 @@ describe('manage loadConfig', () => {
 		assert.throws(() => loadConfig(), /SESSION_SECRET is required/);
 	});
 
-	test('does not throw when PYTHON_FUNCTION_URL is missing', () => {
+	test('does not throw when PYTHON_FUNCTION_URL or PYTHON_FUNCTION_API_KEY is missing', () => {
 		// the screening pages degrade to a setup note - its absence shouldn't crash the app at boot
 		// Empty string (not delete): loadEnvFile must not restore values from a local .env
-		setBaseEnv({ PYTHON_FUNCTION_URL: '' });
+		setBaseEnv({ PYTHON_FUNCTION_URL: '', PYTHON_FUNCTION_API_KEY: '' });
 		const config = loadConfig();
 		assert.strictEqual(config.pythonFunctionUrl, undefined);
+		assert.strictEqual(config.pythonFunctionApiKey, undefined);
 	});
 
 	test('leaves blobStore undefined when BLOB_STORE_HOST/CONTAINER are missing', () => {
