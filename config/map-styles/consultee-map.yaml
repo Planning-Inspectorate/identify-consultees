@@ -1,0 +1,46 @@
+# Consultee map styles: the consultee page. Read when the app starts (apps/manage/src/app/maps/consultee-map-styles.ts),
+# which refuses to start if a value here is invalid - so a change is checked by `npm run check-config`
+# and takes effect on the next deploy.
+#
+# The map draws one layer per boundary file the case holds, under "GIS shapefiles" in the Layers
+# menu: the most recent in one style, every earlier file in the other colours. "Most recent" is the file
+# with the latest received date; files with no date count as oldest.
+#
+# The map groups each consultee into layers for each category they belong to, partitioning manually
+# added consultees. A special case for authority roles of host and bordering authorities
+#
+# The styles are the geometry selection map's from the GIS Styling default values (AGENTS.md): the
+# project geometries are in red, every other layer through other colours - solid fill, 0.35 fill opacity.
+# If the consultee is of a certain size compared to the project, the opacity will be reduced to 0.06,
+# see `maps/case-geojson.ts`.
+#
+# Each style:
+#   colour        - a 6-digit hex colour, e.g. '#ff0000'. Quote it: YAML treats # as a comment
+#   description   - how the style looks, in words, read out by screen readers in the map key.
+#
+
+version: 1
+
+projectSite:
+  colour: '#ff0000' # the sheet's "latest project geometries" red - no category should use it
+  description: 'red'
+
+consulteeCategoryStyles:
+  - colour: '#1d70b8'
+    description: 'blue'
+  - colour: '#f47738'
+    description: 'orange'
+
+manuallyAddedCategoryStyles:
+  - colour: '#003078'
+    description: 'dark blue'
+  - colour: '#552A14'
+    description: 'dark orange'
+
+authorityRoles:
+  host:
+    colour: '#520c61'
+    description: 'purple'
+  bordering:
+    colour: '#1d70b8'
+    description: 'blue'
