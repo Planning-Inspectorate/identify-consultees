@@ -34,7 +34,7 @@ Solid fill; fill opacity `0.2`; border opacity `1.0`; border width `1.5px`.
 
 ### Consultee layers
 
-Solid fill; fill opacity `0.2`; border opacity `1.0`; border width `1.5px`. The five group layers key the same groups as the generated report's workbook tabs (`GROUP_TABS` in `apps/manage/src/app/views/consultees/report/export/workbook.ts`).
+Solid fill; fill opacity `0.2`; border opacity `1.0`; border width `1.5px`. The five group layers key the same groups as the generated report's workbook summary (`GROUP_TABS` in `apps/manage/src/app/views/consultees/report/export/workbook.ts`).
 
 | Layer                     | Colour    | Differentiation hints (design suggestions, not mandated)                         |
 | ------------------------- | --------- | -------------------------------------------------------------------------------- |

@@ -103,6 +103,13 @@ function sheetsOf(exported: ReportExport, config = TEST_CONFIG) {
 // a cell's value, whether written bare or as a cell object
 const valueOf = (cell: unknown) => (cell && typeof cell === 'object' && 'value' in cell ? cell.value : cell);
 const rowValues = (row: unknown[]) => row.map(valueOf);
+function categorySheet(sheets: ReturnType<typeof buildReportSheets>, category: string) {
+	const entry = sheets[0].data.map(rowValues).find((row) => row[1] === category);
+	assert.ok(entry, `No worksheet for ${category}`);
+	const sheet = sheets.find((candidate) => candidate.sheet === entry[0]);
+	assert.ok(sheet);
+	return sheet;
+}
 
 describe('report workbook', () => {
 	it('writes names and reasons opening like a formula as literal strings, unchanged', () => {
@@ -161,13 +168,39 @@ describe('report workbook', () => {
 		assert.equal(tabForCategory(NEARBY_NSIPS, ruleset), NEARBY_NSIPS);
 	});
 
-	it('writes a Summary tab, the five group tabs, then Nearby NSIPs', () => {
+	it('omits empty category tabs', () => {
 		const sheets = sheetsOf(report());
 		assert.deepStrictEqual(
 			sheets.map((sheet) => sheet.sheet),
-			['Summary', 'Administrative boundaries', 'Public bodies', 'Energy', 'Transport', 'Other', NEARBY_NSIPS]
+			['Summary']
 		);
 		assert.deepStrictEqual(GROUP_TABS.at(-1), NEARBY_NSIPS);
+	});
+
+	it('creates distinct valid category sheets, including removals, and indexes their full names', () => {
+		const first = 'A very long category name with / invalid characters one';
+		const second = 'A very long category name with / invalid characters two';
+		const sheets = sheetsOf(
+			report({
+				added: [
+					{ category: first, name: 'One', reason: '' },
+					{ category: second, name: 'Two', reason: '' },
+					{ category: 'summary', name: 'Three', reason: '' }
+				],
+				removed: [{ category: 'Removed only', name: 'Four', reason: 'Removed' }]
+			})
+		);
+		assert.equal(sheets.length, 5);
+		assert.equal(new Set(sheets.map(({ sheet }) => sheet.toLowerCase())).size, 5);
+		assert.ok(sheets.every(({ sheet }) => sheet.length <= 31 && !/[\\/*?:[\]]/.test(sheet)));
+		assert.notEqual(categorySheet(sheets, first).sheet, categorySheet(sheets, second).sheet);
+		assert.equal(categorySheet(sheets, 'summary').sheet, 'summary (2)');
+		assert.equal(categorySheet(sheets, 'Removed only').data.length, 2);
+		const index = sheets[0].data.map(rowValues);
+		assert.deepStrictEqual(
+			index.find((row) => row[1] === 'Removed only'),
+			['Removed only', 'Removed only', 0]
+		);
 	});
 
 	it("lists each Nearby NSIP with its case's details from its record, and counts them in the Summary", () => {
@@ -202,7 +235,7 @@ describe('report workbook', () => {
 		assert.equal(row[header.indexOf('Distance (km)')], 2.35);
 		const summary = sheets[0].data.map(rowValues);
 		assert.deepStrictEqual(
-			summary.find((cells) => cells[0] === NEARBY_NSIPS),
+			summary.find((cells) => cells[0] === NEARBY_NSIPS && cells.length === 2),
 			[NEARBY_NSIPS, 1]
 		);
 	});
@@ -252,7 +285,7 @@ describe('report workbook', () => {
 				added: [{ category: 'Parish, town and community councils', name: 'Added Parish', reason: '' }]
 			})
 		);
-		const admin = sheets.find((sheet) => sheet.sheet === 'Administrative boundaries')!;
+		const admin = categorySheet(sheets, 'Parish, town and community councils');
 		// who and what kind, where, why and where from - then the source data's own attributes
 		assert.deepStrictEqual(rowValues(admin.data[0]), [
 			'Consultee',
@@ -306,7 +339,7 @@ describe('report workbook', () => {
 		// a number in the metadata stays a number
 		assert.deepStrictEqual(admin.data[1][8], { type: Number, value: 1 });
 
-		const publicBodies = sheets.find((sheet) => sheet.sheet === 'Public bodies')!;
+		const publicBodies = categorySheet(sheets, 'Hospitals operated by NHS trusts and NHS foundation trusts (England)');
 		assert.equal(publicBodies.data.length, 2);
 	});
 
@@ -336,7 +369,7 @@ describe('report workbook', () => {
 				]
 			})
 		);
-		const admin = sheets.find((sheet) => sheet.sheet === 'Administrative boundaries')!;
+		const admin = categorySheet(sheets, 'Parish, town and community councils');
 		const [header, ...rows] = admin.data;
 		const column = (name: string) => rowValues(header).indexOf(name);
 		assert.deepStrictEqual(
@@ -356,7 +389,7 @@ describe('report workbook', () => {
 			assert.ok(cell === null || (cell as { textColor?: string }).textColor === '#505A5F');
 		}
 		assert.equal((rows[1][column('Consultee')] as { textColor?: string }).textColor, undefined);
-		const publicBodies = sheets.find((sheet) => sheet.sheet === 'Public bodies')!;
+		const publicBodies = categorySheet(sheets, 'Hospitals operated by NHS trusts and NHS foundation trusts (England)');
 		assert.deepStrictEqual(
 			publicBodies.data
 				.slice(1)
@@ -439,7 +472,7 @@ describe('report workbook', () => {
 				])
 			})
 		);
-		const admin = sheets.find((sheet) => sheet.sheet === 'Administrative boundaries')!;
+		const admin = categorySheet(sheets, 'Parish, town and community councils');
 		// after the 8 fixed columns, a column per attribute - a nested one under its dotted name
 		assert.deepStrictEqual(rowValues(admin.data[0]).slice(8), ['PARNCP', 'FID', 'open', 'area.ha', 'note', 'Metadata']);
 		assert.deepStrictEqual(
@@ -461,7 +494,7 @@ describe('report workbook', () => {
 		);
 
 		// another tab has its own data's attributes
-		const publicBodies = sheets.find((sheet) => sheet.sheet === 'Public bodies')!;
+		const publicBodies = categorySheet(sheets, 'Hospitals operated by NHS trusts and NHS foundation trusts (England)');
 		assert.deepStrictEqual(rowValues(publicBodies.data[0]).slice(8), ['ODS']);
 		assert.deepStrictEqual(rowValues(publicBodies.data[1]).slice(8), ['RX1']);
 	});
@@ -603,8 +636,8 @@ tabs:
 		});
 		// each tab's total, then its lines - labelled ones in order, shown at 0, then the rest by name
 		// - a category split by buffer counted on each consultee's nearest, one added by hand on its own
-		assert.deepStrictEqual(values.slice(at('Tab'), at('Identified by the ruleset') + 1), [
-			['Tab', 'Consultees'],
+		assert.deepStrictEqual(values.slice(at('Group'), at('Identified by the ruleset') + 1), [
+			['Group', 'Consultees'],
 			['Administrative boundaries - Total', 2],
 			['Parish, Town and Community Councils', 2],
 			['District Councils', 0],
@@ -619,6 +652,7 @@ tabs:
 			['Other - Total', 2],
 			['No category', 1],
 			['Odd', 1],
+			['NSIPs - Total', 2],
 			['National infrastructure projects', 2],
 			[],
 			['Total', 12],
@@ -630,10 +664,10 @@ tabs:
 			indent: 1
 		});
 		assert.deepStrictEqual(summary[at('Public bodies - Total')][1], { type: Number, value: 6, fontWeight: 'bold' });
-		// Nearby NSIPs are one line, their tab's own
+		// Nearby NSIPs are summarised like the other groups
 		assert.deepStrictEqual(summary[at('National infrastructure projects')][0], {
 			value: 'National infrastructure projects',
-			fontWeight: 'bold'
+			indent: 1
 		});
 		assert.deepStrictEqual(values.slice(at('Manually added')), [
 			['Manually added', 3],
@@ -722,8 +756,8 @@ tabs:
 
 		// each tab's total, then its lines - labelled ones in order, shown at 0, then the rest by name
 		// - a category split by buffer counted on each consultee's nearest, one added by hand on its own
-		assert.deepStrictEqual(values.slice(at('Tab'), at('Identified by the ruleset') + 1), [
-			['Tab', 'Consultees'],
+		assert.deepStrictEqual(values.slice(at('Group'), at('Identified by the ruleset') + 1), [
+			['Group', 'Consultees'],
 			['Administrative boundaries - Total', 0],
 			['Parish, Town and Community Councils', 0],
 			['District Councils', 0],
@@ -734,6 +768,7 @@ tabs:
 			['Energy - Total', 0],
 			['Transport - Total', 0],
 			['Other - Total', 0],
+			['NSIPs - Total', 0],
 			['National infrastructure projects', 0],
 			[],
 			['Total', 0],
@@ -745,10 +780,10 @@ tabs:
 			indent: 1
 		});
 		assert.deepStrictEqual(summary[at('Public bodies - Total')][1], { type: Number, value: 0, fontWeight: 'bold' });
-		// Nearby NSIPs are one line, their tab's own
+		// Nearby NSIPs are summarised like the other groups
 		assert.deepStrictEqual(summary[at('National infrastructure projects')][0], {
 			value: 'National infrastructure projects',
-			fontWeight: 'bold'
+			indent: 1
 		});
 		assert.deepStrictEqual(values.slice(at('Manually added')), [
 			['Manually added', 0],
@@ -834,19 +869,22 @@ tabs:
 	});
 
 	it('gives a consultee added by hand its stored region and metadata', () => {
-		const admin = sheetsOf(
-			report({
-				records: new Map([['p', record('p', { region: 'Stored region' })]]),
-				added: [
-					{
-						id: 'p',
-						category: 'Parish, town and community councils',
-						name: 'Picked Parish',
-						reason: 'Borders the site'
-					}
-				]
-			})
-		).find((sheet) => sheet.sheet === 'Administrative boundaries')!;
+		const admin = categorySheet(
+			sheetsOf(
+				report({
+					records: new Map([['p', record('p', { region: 'Stored region' })]]),
+					added: [
+						{
+							id: 'p',
+							category: 'Parish, town and community councils',
+							name: 'Picked Parish',
+							reason: 'Borders the site'
+						}
+					]
+				})
+			),
+			'Parish, town and community councils'
+		);
 		assert.deepStrictEqual(rowValues(admin.data[1]), [
 			'Picked Parish',
 			'Parish, town and community councils',
@@ -866,9 +904,7 @@ tabs:
 			distanceMetres: null,
 			reasons: [{ type: 'condition', conditionId: 'b_host_parish' }]
 		} as unknown as ConsulteeMatch;
-		const admin = sheetsOf(report({ identified: [unnamed] })).find(
-			(sheet) => sheet.sheet === 'Administrative boundaries'
-		)!;
+		const admin = categorySheet(sheetsOf(report({ identified: [unnamed] })), 'No category');
 		assert.deepStrictEqual(rowValues(admin.data[1]), [
 			null,
 			null,
@@ -931,7 +967,7 @@ tabs:
 				])
 			})
 		);
-		const energy = sheets.find((sheet) => sheet.sheet === 'Energy')!;
+		const energy = categorySheet(sheets, 'Electricity generators with compulsory purchase order powers');
 		assert.deepStrictEqual(rowValues(energy.data[0]), [
 			'ID',
 			'Consultee',
@@ -944,14 +980,11 @@ tabs:
 			// every attribute the category lists, blank where this consultee has none
 			'Operator',
 			'Technology',
-			'Capacity (MW)',
 			'Status',
-			'Commissioned',
-			'PINS reference',
-			'DUKES reference'
+			'PINS reference'
 		]);
-		assert.deepStrictEqual(rowValues(energy.data[1]).slice(-7), [null, 'Solar', null, null, null, null, null]);
-		const admin = sheets.find((sheet) => sheet.sheet === 'Administrative boundaries')!;
+		assert.deepStrictEqual(rowValues(energy.data[1]).slice(-4), [null, 'Solar', null, null]);
+		const admin = categorySheet(sheets, 'Parish, town and community councils');
 		// only the attributes listed - CODE, not NAME (the Consultee column already has it) or FID
 		assert.deepStrictEqual(rowValues(admin.data[0]), [
 			'ID',
@@ -966,6 +999,70 @@ tabs:
 		assert.ok(sheets.slice(1).every((sheet) => !rowValues(sheet.data[0]).includes('Region')));
 	});
 
+	it('omits the unwanted public body and energy metadata and normalises transport booleans', () => {
+		const harbour = 'Dock and harbour authorities';
+		const police = 'Police and crime commissioners';
+		const landscape = 'National Landscapes - areas of outstanding natural beauty (England)';
+		const generator = 'Electricity generators with compulsory purchase order powers';
+		const categories = [harbour, police, landscape, generator];
+		const withRules: Ruleset = {
+			...ruleset,
+			rules: [
+				...ruleset.rules,
+				...categories.map((category, index) => ({
+					id: `rule-${index}`,
+					name: category,
+					group: index === 0 ? 'Transport' : index === 3 ? 'Energy' : 'Public bodies',
+					logicType: 'intersection' as const,
+					categories: [category]
+				}))
+			]
+		};
+		const sheets = buildReportSheets(
+			report({
+				ruleset: withRules,
+				identified: categories.map((category, index) => match(`${index}`, category, category, `rule-${index}`)),
+				records: new Map(
+					categories.map((category, index) => [
+						`${index}`,
+						record(`${index}`, {
+							consulteeCategory: category,
+							metadata: JSON.stringify({
+								MAJOR_PORT: 'TRUE',
+								STATUTORY_HARBOUR_AUTHORITY: false,
+								COMPETENT_HARBOUR_AUTHORITY: 'false',
+								PFA22CD: 'E1',
+								PFA22NM: 'Police force',
+								CODE: 'A1',
+								NAT_ENG_CODE: 'NE1',
+								INSTALLED_CAPACITY_MW: 123,
+								COMMISSIONED_DATE: '2020',
+								DUKES_REFERENCE: 'D1'
+							})
+						})
+					])
+				)
+			})
+		);
+		const transport = categorySheet(sheets, harbour);
+		const transportHeaders = rowValues(transport.data[0]);
+		const transportValues = rowValues(transport.data[1]);
+		assert.deepStrictEqual(
+			['Major port', 'Statutory harbour authority', 'Competent harbour authority'].map(
+				(name) => transportValues[transportHeaders.indexOf(name)]
+			),
+			['True', 'False', 'False']
+		);
+		for (const [category, forbidden] of [
+			[police, ['Police force area']],
+			[landscape, ['Natural England code']],
+			[generator, ['Capacity (MW)', 'Commissioned', 'DUKES reference']]
+		] as const) {
+			const headers = rowValues(categorySheet(sheets, category).data[0]);
+			assert.ok(forbidden.every((heading) => !headers.includes(heading)));
+		}
+	});
+
 	it('has the columns config/report.yaml lists for its tab, in its order - any of the stored ones', () => {
 		const config = parseReportConfig(
 			[
@@ -976,35 +1073,38 @@ tabs:
 				'  mapKm: 10'
 			].join('\n')
 		);
-		const admin = sheetsOf(
-			report({
-				identified: [match('a', 'Parish, town and community councils', 'Abbey', 'b_host_parish', 2500)],
-				records: new Map([
-					[
-						'a',
-						record('a', {
-							consultee: 'Abbey',
-							sourceId: 'local_authorities_PAR_EW_00001',
-							consulteeGroup: 'Local Authorities',
-							consulteeSubcategory: 'Active',
-							consulteeSubcategoryDescription: 'Railway line in use'
-						})
+		const admin = categorySheet(
+			sheetsOf(
+				report({
+					identified: [match('a', 'Parish, town and community councils', 'Abbey', 'b_host_parish', 2500)],
+					records: new Map([
+						[
+							'a',
+							record('a', {
+								consultee: 'Abbey',
+								sourceId: 'local_authorities_PAR_EW_00001',
+								consulteeGroup: 'Local Authorities',
+								consulteeSubcategory: 'Active',
+								consulteeSubcategoryDescription: 'Railway line in use'
+							})
+						]
+					]),
+					// one the run found, with its distance; one added by name alone
+					added: [
+						{
+							id: 'p',
+							category: 'Parish, town and community councils',
+							name: 'Picked',
+							reason: 'r',
+							distanceMetres: 1000
+						},
+						{ category: 'Parish, town and community councils', name: 'Typed', reason: 'r' }
 					]
-				]),
-				// one the run found, with its distance; one added by name alone
-				added: [
-					{
-						id: 'p',
-						category: 'Parish, town and community councils',
-						name: 'Picked',
-						reason: 'r',
-						distanceMetres: 1000
-					},
-					{ category: 'Parish, town and community councils', name: 'Typed', reason: 'r' }
-				]
-			}),
-			config
-		).find((sheet) => sheet.sheet === 'Administrative boundaries')!;
+				}),
+				config
+			),
+			'Parish, town and community councils'
+		);
 		assert.deepStrictEqual(rowValues(admin.data[0]), [
 			'Last updated',
 			'Consultee',
@@ -1105,15 +1205,17 @@ tabs:
 			}),
 			config
 		);
-		const admin = sheets.find((sheet) => sheet.sheet === 'Administrative boundaries')!;
-		// the listed attributes only, under their headings - both ONS codes in one column
+		const admin = categorySheet(sheets, 'Parish, town and community councils');
+		// the listed attributes only, under their headings
 		assert.deepStrictEqual(rowValues(admin.data[0]), ['Consultee', 'ONS code', 'Name']);
-		assert.deepStrictEqual(admin.data.slice(1).map(rowValues), [
-			['Abbey', 'E04000001', 'Abbey'],
-			['Cheshire West', 'E06000050', null]
+		assert.deepStrictEqual(admin.data.slice(1).map(rowValues), [['Abbey', 'E04000001', 'Abbey']]);
+		const unitaries = categorySheet(sheets, 'Unitary authorities');
+		assert.deepStrictEqual(unitaries.data.map(rowValues), [
+			['Consultee', 'ONS code'],
+			['Cheshire West', 'E06000050']
 		]);
 		// none - no metadata columns at all
-		const publicBodies = sheets.find((sheet) => sheet.sheet === 'Public bodies')!;
+		const publicBodies = categorySheet(sheets, 'Hospitals operated by NHS trusts and NHS foundation trusts (England)');
 		assert.deepStrictEqual(rowValues(publicBodies.data[0]), ['Consultee']);
 	});
 

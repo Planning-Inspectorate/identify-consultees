@@ -20,14 +20,11 @@ import { addedConsulteeReason } from '../report-consultees.ts';
 import type { AddedConsultee, RemovedConsultee } from '../urls.ts';
 
 /**
- * The exported consultee report: a Summary tab, then one tab per high-level group of the rulesets
- * workbook, then Nearby NSIPs. Each consultee goes on the tab of the condition that identified it
- * (a hand-added one, its category's), and each nearby case on Nearby NSIPs, with the columns
- * config/report.yaml sets - its fixed columns, then the metadata each category exports, a column
- * per heading.
+ * The exported consultee report: a Summary tab followed by a tab for each present category.
+ * Each category uses its group's columns and its own configured metadata.
  */
 
-/** The tabs after Summary, in order - config/report.yaml sets each one's columns. */
+/** The report groups, in order - config/report.yaml sets each one's columns. */
 export const GROUP_TABS = REPORT_TABS;
 
 type GroupTab = (typeof GROUP_TABS)[number];
@@ -72,6 +69,8 @@ export interface ReportExport {
 	 * with the reason it was removed, but not counted.
 	 */
 	removed: readonly (RemovedConsultee & { match?: ConsulteeMatch })[];
+	/** Labels for consultees whose names need distinguishing, by id. */
+	labels?: ReadonlyMap<string, string>;
 	accountInfo?: { name: string };
 }
 
@@ -199,7 +198,7 @@ export function parseMetadata(raw: string | undefined): Metadata {
 	}
 }
 
-/** A metadata value as a cell: numbers and true/false as such, anything else as text. */
+/** A metadata value as a cell: numbers and booleans as such, anything else as text. */
 function metadataCell(value: unknown): Cell {
 	if (value === null || value === undefined || value === '') {
 		return null;
@@ -298,6 +297,7 @@ interface SortableRow {
 	cells: Cell[];
 	metadata: Map<string, unknown>;
 	removed: boolean;
+	source: RowSource;
 }
 
 /** By category, those in the report before those removed from it, then by name. */
@@ -332,6 +332,7 @@ interface GroupTabContent {
 	widths: number[];
 	rows: Cell[][];
 	counted: CountedConsultee[];
+	sourceRows: SortableRow[];
 }
 
 /**
@@ -361,6 +362,7 @@ function tabContent(rows: SortableRow[], columns: readonly ReportColumn[]): Grou
 			const cells = [...row.cells, ...headings.map((heading) => metadataCell(row.metadata.get(heading)))];
 			return row.removed ? cells.map(greyed) : cells;
 		}),
+		sourceRows: sorted,
 		// a removed consultee is listed, but isn't in the report
 		counted: sorted.filter((row) => !row.removed).map(({ category, bufferKm }) => ({ category, bufferKm }))
 	};
@@ -368,16 +370,25 @@ function tabContent(rows: SortableRow[], columns: readonly ReportColumn[]): Grou
 
 /** A consultee's row on `tab`: the tab's fixed columns, then the metadata its category exports. */
 function sortableRow(source: RowSource, tab: GroupTab, config: ReportConfig): SortableRow {
+	const metadata = exportedMetadata(
+		{ ...parseMetadata(source.record?.metadata), ...source.nsip },
+		categorySettings(source.category, config).metadata
+	);
+	if (tab === 'Transport') {
+		for (const [heading, value] of metadata) {
+			if (typeof value === 'boolean' || (typeof value === 'string' && /^(true|false)$/i.test(value.trim()))) {
+				metadata.set(heading, String(value).trim().toLowerCase() === 'true' ? 'True' : 'False');
+			}
+		}
+	}
 	return {
 		category: source.category ?? '',
 		name: source.name ?? '',
 		bufferKm: source.bufferKm,
 		removed: source.removed === true,
+		source,
 		cells: tabSettings(tab, config).columns.map((column) => COLUMN_CELLS[column](source)),
-		metadata: exportedMetadata(
-			{ ...parseMetadata(source.record?.metadata), ...source.nsip },
-			categorySettings(source.category, config).metadata
-		)
+		metadata
 	};
 }
 
@@ -398,8 +409,8 @@ function groupTabs(report: ReportExport, config: ReportConfig): Map<GroupTab, Gr
 				{
 					id: match.feature.id,
 					// the stored row's values win over the run's
-					name: record?.consultee ?? properties.consultee,
-					category: record?.consulteeCategory ?? properties.consulteeCategory,
+					name: report.labels?.get(match.feature.id) ?? record?.consultee ?? properties.consultee,
+					category: tab === NEARBY_NSIPS ? NEARBY_NSIPS : (record?.consulteeCategory ?? properties.consulteeCategory),
 					region: record?.region ?? properties.region,
 					whyIdentified: describeReasons(match, report.ruleset, { nearby: false }).join('\n'),
 					source: removal ? removedSource(removal) : `${report.ruleset.name} ruleset`,
@@ -425,7 +436,7 @@ function groupTabs(report: ReportExport, config: ReportConfig): Map<GroupTab, Gr
 			sortableRow(
 				{
 					id: add.id,
-					name: add.name,
+					name: (add.id && report.labels?.get(add.id)) || add.name,
 					category: add.category,
 					region: record?.region,
 					whyIdentified: addedConsulteeReason(add),
@@ -452,7 +463,7 @@ function groupTabs(report: ReportExport, config: ReportConfig): Map<GroupTab, Gr
 			sortableRow(
 				{
 					id: removal.id,
-					name: removal.name,
+					name: (removal.id && report.labels?.get(removal.id)) || removal.name,
 					category: removal.category,
 					region: undefined,
 					whyIdentified,
@@ -540,12 +551,16 @@ function count(value: number, fontWeight?: 'bold'): Cell {
 }
 
 /** A list of consultees added or removed, under its heading - a table of none when there are none. */
-function consulteeList(heading: string, consultees: readonly { name: string; category: string; reason: string }[]) {
+function consulteeList(
+	heading: string,
+	consultees: readonly { id?: string; name: string; category: string; reason: string }[],
+	labels?: ReadonlyMap<string, string>
+) {
 	return [
 		[bold(heading)],
 		headerRow(['Consultee', 'Category', 'Reason']),
 		...consultees.map((consultee): Cell[] => [
-			text(consultee.name),
+			text((consultee.id && labels?.get(consultee.id)) || consultee.name),
 			text(consultee.category),
 			{ value: consultee.reason, wrap: true }
 		])
@@ -611,15 +626,16 @@ function nsipList(report: ReportExport): Cell[][] {
 	];
 }
 
-function summarySheet(report: ReportExport, tabs: Map<GroupTab, GroupTabContent>, config: ReportConfig): SheetData {
+function summarySheet(
+	report: ReportExport,
+	tabs: Map<GroupTab, GroupTabContent>,
+	config: ReportConfig,
+	worksheets: { name: string; category: string; counted: CountedConsultee[] }[]
+): SheetData {
 	const detail = (label: string, value: string | null | undefined): Cell[] => [bold(label), text(value)];
 	const tabLines = GROUP_TABS.flatMap((tab): Cell[][] => {
 		const { counted } = tabs.get(tab)!;
 		const lines = summaryCounts(tab, counted, config);
-		// Nearby NSIPs are one category, so their line is their tab's total
-		if (tab === NEARBY_NSIPS) {
-			return lines.map(({ label, count: value }) => [bold(label), count(value, 'bold')]);
-		}
 		return [
 			[bold(`${tab} - Total`), count(counted.length, 'bold')],
 			...lines.map(({ label, count: value }): Cell[] => [{ value: label, indent: 1 }, count(value)])
@@ -649,7 +665,11 @@ function summarySheet(report: ReportExport, tabs: Map<GroupTab, GroupTabContent>
 		// if account name doesnt exist, left for whoever sends the report to fill in - highlighted so it isn't missed
 		[bold('Report generated by'), report.accountInfo ? { value: report.accountInfo.name } : TO_FILL_IN],
 		[],
-		headerRow(['Tab', 'Consultees']),
+		[bold('Worksheets')],
+		headerRow(['Worksheet', 'Category', 'Consultees']),
+		...worksheets.map(({ name, category, counted }): Cell[] => [text(name), text(category), count(counted.length)]),
+		[],
+		headerRow(['Group', 'Consultees']),
 		...tabLines,
 		[],
 		[bold('Total'), count(report.identified.length + report.added.length, 'bold')],
@@ -658,27 +678,63 @@ function summarySheet(report: ReportExport, tabs: Map<GroupTab, GroupTabContent>
 		[bold('Manually added'), count(report.added.length)],
 		[bold('Removed'), count(report.removed.length)],
 		[],
-		...consulteeList('Added consultees', report.added),
+		...consulteeList('Added consultees', report.added, report.labels),
 		[],
-		...consulteeList('Removed consultees', report.removed),
+		...consulteeList('Removed consultees', report.removed, report.labels),
 		[],
 		...nsipList(report)
 	];
 }
 
-/** The workbook's sheets, ready for write-excel-file: Summary, the five group tabs, then Nearby NSIPs. */
+/** Excel sheet names are limited to 31 characters, are case-insensitively unique and exclude these characters. */
+function sheetName(category: string, used: Set<string>): string {
+	const cleaned = Array.from(category || 'No category', (char) => (char.charCodeAt(0) < 32 ? '-' : char)).join('');
+	const base =
+		cleaned
+			.replace(/[\\/*?:[\]]/g, '-')
+			.trim()
+			.replace(/^'+|'+$/g, '')
+			.trim() || 'No category';
+	let name = base.slice(0, 31).replace(/'+$/g, '');
+	let number = 2;
+	while (used.has(name.toLowerCase())) {
+		const suffix = ` (${number++})`;
+		name = base.slice(0, 31 - suffix.length).replace(/'+$/g, '') + suffix;
+	}
+	used.add(name.toLowerCase());
+	return name;
+}
+
+/** The workbook's sheets: Summary, then one non-empty sheet per category. */
 export function buildReportSheets(report: ReportExport, config: ReportConfig = REPORT_CONFIG) {
 	const tabs = groupTabs(report, config);
+	const categories = new Map<string, { tab: GroupTab; rows: SortableRow[] }>();
+	for (const [tab, content] of tabs) {
+		for (const row of content.sourceRows) {
+			const category = row.category;
+			const entry = categories.get(category) ?? { tab, rows: [] };
+			entry.rows.push(row);
+			categories.set(category, entry);
+		}
+	}
+	const used = new Set(['summary']);
+	const categorySheets = [...categories].map(([category, { tab, rows }]) => {
+		const name = sheetName(category, used);
+		const content = tabContent(
+			rows.map((row) => sortableRow(row.source, tab, config)),
+			tabSettings(tab, config).columns
+		);
+		return { category: category || 'No category', name, ...content };
+	});
 	return [
 		{
 			sheet: 'Summary',
-			data: summarySheet(report, tabs, config),
+			data: summarySheet(report, tabs, config, categorySheets),
 			columns: [{ width: 64 }, { width: 50 }, { width: 60 }, { width: 34 }, { width: 14 }]
 		},
-		...GROUP_TABS.map((tab) => {
-			const { header, widths, rows } = tabs.get(tab)!;
+		...categorySheets.map(({ name, header, widths, rows }) => {
 			return {
-				sheet: tab,
+				sheet: name,
 				data: [headerRow(header), ...rows] as SheetData,
 				columns: widths.map((width) => ({ width })),
 				stickyRowsCount: 1

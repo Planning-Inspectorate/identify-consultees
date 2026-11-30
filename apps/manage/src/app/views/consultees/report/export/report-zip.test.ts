@@ -224,6 +224,67 @@ describe("the report's maps", () => {
 		assert.ok(drawn.length > 0);
 		assert.ok(drawn.every((values) => !values.includes('a2')));
 	});
+
+	it('writes the Change page’s distinguishing parish labels to the workbook', async () => {
+		const ids = [
+			'11111111-1111-1111-1111-111111111111',
+			'22222222-2222-2222-2222-222222222222',
+			'33333333-3333-3333-3333-333333333333'
+		];
+		const category = 'Parish, town and community councils';
+		const service = {
+			db: {
+				$queryRaw: mock.fn(async (sql: TemplateStringsArray) => {
+					const text = sql.join('');
+					if (text.includes('SELECT LOWER(consultee)')) {
+						return [{ name: 'middleton' }];
+					}
+					if (text.includes('OUTER APPLY')) {
+						return ids.map((id, index) => ({
+							id,
+							region: 'North West',
+							subcategory: null,
+							metadata: '{}',
+							authority: ['Lancaster', 'Ribble Valley', 'Cumbria'][index]
+						}));
+					}
+					if (!/\bFROM\b/.test(text)) {
+						return [{ wkt: 'POLYGON((-1.7 52.3, -1.3 52.3, -1.3 52.7, -1.7 52.7, -1.7 52.3))' }];
+					}
+					return ids.map((id) => ({ id, geometryWkt: 'POINT(-1.5 52.5)' }));
+				}),
+				consulteeArea: { findMany: mock.fn(async () => []) },
+				caseBoundary: { findMany: mock.fn(async () => []) }
+			},
+			logger: mockLogger(),
+			nearbySearchRadiusMetres: 20_000,
+			nearbyNsipRadiusMetres: 0
+		};
+		const matches = ids.slice(0, 2).map((id, index) => {
+			const item = match(id, category, index === 0 ? 'parish-host' : undefined);
+			item.feature.properties.consultee = 'Middleton';
+			return item;
+		});
+		const result = await buildReportZip({
+			service: service as never,
+			project: PROJECT,
+			ruleset: RULESET,
+			consultees: matches,
+			selection: {
+				removed: [{ id: ids[2], category, name: 'Middleton', reason: 'Removed' }],
+				adds: [{ id: ids[1], category, name: 'Middleton', reason: 'Added' }]
+			}
+		});
+		const files = unzipSync(result.contents);
+		const workbookName = Object.keys(files).find((name) => name.endsWith('.xlsx'))!;
+		const workbook = unzipSync(files[workbookName]);
+		const xml = Object.values(workbook)
+			.map((file) => Buffer.from(file).toString('utf8'))
+			.join('\n');
+		assert.match(xml, /Middleton \(Lancaster\)/);
+		assert.match(xml, /Middleton \(Ribble Valley\)/);
+		assert.match(xml, /Middleton \(Cumbria\)/);
+	});
 });
 
 describe("a report map's view", () => {
