@@ -1,9 +1,9 @@
-# Report: which columns each tab of the downloaded workbook shows, how much each category's map
-# shows around the site, and the lines of its Summary tab. Read when the app starts
+# Report: which columns each category's worksheet shows, how much its map shows around the site,
+# and the lines of the Summary tab. Read when the app starts
 # (apps/manage/src/app/report-config.ts), which refuses to start if a value here is invalid - so a
 # change is checked by `npm run check-config` and takes effect on the next deploy.
 #
-# A tab's columns are its `columns`, then the metadata its consultees export:
+# Category worksheets use their group's `columns`, then the category's metadata:
 #
 #   columns   the fixed columns, in order - [] for none - any of:
 #               consultee               Consultee
@@ -35,9 +35,10 @@
 #             label that has consultees in a report gets a line of its own, under its name, after
 #             the tab's labelled lines - so the counts always add up to the tab's total.
 #
-# Each is set in `defaults`, can be set again for a tab, and `metadata` and `mapKm` again for one
-# of the tab's categories - the nearest wins. A category belongs to the tab its group is named
-# for in config/reference-data.yaml; list it there.
+# Each is set in `defaults`, can be set again for a group under `tabs`, and `metadata` and `mapKm`
+# again for one of the group's categories - the nearest wins. A category belongs to the group it
+# is named for in config/reference-data.yaml; list it there. The workbook has a worksheet per
+# category with consultees or removals, not a worksheet per group.
 
 version: 2
 
@@ -68,7 +69,7 @@ tabs:
         metadata: { ONS_CODE: External code }
       Police and crime commissioners:
         summary: Police and crime commissioners
-        metadata: { PFA22CD: External code, PFA22NM: Police force area }
+        metadata: { PFA22CD: External code }
       Hospitals operated by NHS trusts and NHS foundation trusts (England):
         { summary: Hospitals operated by NHS trusts and NHS foundation trusts (England) }
       Integrated Care Boards (England):
@@ -81,10 +82,10 @@ tabs:
       Local health boards (Wales): { summary: Local health boards (Wales) }
       National Landscapes - areas of outstanding natural beauty (England):
         summary: National Landscapes - areas of outstanding natural beauty (England)
-        metadata: { CODE: External code, NAT_ENG_CODE: Natural England code }
+        metadata: { CODE: External code }
       National Landscapes - areas of outstanding natural beauty (Wales):
         summary: National Landscapes - areas of outstanding natural beauty (Wales)
-        metadata: { CODE: External code, NAT_ENG_CODE: Natural England code }
+        metadata: { CODE: External code }
 
   Energy:
     columns: [sourceId, consultee, category, subcategory, subcategoryDescription, distanceKm, whyIdentified, source]
@@ -95,11 +96,8 @@ tabs:
         metadata:
           COMPANY_NAME: Operator
           PRIMARY_TYPE: Technology
-          INSTALLED_CAPACITY_MW: Capacity (MW)
           STATUS: Status
-          COMMISSIONED_DATE: Commissioned
           PINS_REFERENCE: PINS reference
-          DUKES_REFERENCE: DUKES reference
       Offshore wind export cables and sites:
         summary: Offshore wind export cables and sites
         metadata: { TENANT: Operator }

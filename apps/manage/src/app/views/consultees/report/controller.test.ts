@@ -52,6 +52,7 @@ function dbReturning(rows: unknown[][]) {
 		matchRows: (rows[1] ?? []) as ConsulteeAreaMatchRow[],
 		$queryRaw: mock.fn(async (sql: TemplateStringsArray) => {
 			const text = sql.join('');
+			if (text.includes('HAVING COUNT')) return [];
 			// the map's search area is a query on the site alone (no table) - answer it with the site
 			if (!/\bFROM\b/.test(text)) return [{ wkt: realProjectRow().geometryWkt }];
 			// the report maps' display-geometry query - each matched consultee's shape

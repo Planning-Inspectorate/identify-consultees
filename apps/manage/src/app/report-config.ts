@@ -7,10 +7,10 @@ import path from 'node:path';
 import { NEARBY_NSIPS } from './views/consultees/nearby-nsips.ts';
 
 /**
- * What the consultee report shows, from config/report.yaml: each workbook tab's fixed columns, the
+ * What the consultee report shows, from config/report.yaml: each group's fixed columns, the
  * metadata attributes each category exports after them, and how much each category's map shows
- * around the site - set by default, for a tab, and for a category on it, the nearest winning. See
- * the file for what each setting means.
+ * around the site - set by default, for a group, and for a category in it, the nearest winning.
+ * Each category has its own worksheet. See the file for what each setting means.
  */
 
 /** The workbook's fixed columns, by the name config/report.yaml uses, with their headings. */
@@ -47,7 +47,7 @@ export interface TabReportSettings extends CategoryReportSettings {
 	columns: ReportColumn[];
 }
 
-/** The workbook's tabs after Summary, in order: the groups of config/reference-data.yaml, then Nearby NSIPs. */
+/** The report's groups, in order: the groups of config/reference-data.yaml, then Nearby NSIPs. */
 export const REPORT_TABS = [
 	'Administrative boundaries',
 	'Public bodies',

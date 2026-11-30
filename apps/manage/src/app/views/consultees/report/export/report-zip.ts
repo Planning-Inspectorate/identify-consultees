@@ -23,12 +23,13 @@ import { MAP_VIEWPORT } from '../../../../maps/sample-geojson.ts';
 import { buildConsulteeStaticMapResponse } from '../../../../maps/serve-static-map.ts';
 import { consulteeColours, projectColours } from '../../../../maps/static-map.ts';
 import { categorySettings } from '../../../../report-config.ts';
+import { labelsWithReferenceData } from '../../consultee-labels.ts';
 import { isNearbyNsip, NEARBY_NSIPS } from '../../nearby-nsips.ts';
 import type { SearchAreaCache } from '../../run-ruleset.ts';
 import { buildSearchAreaSafely, RULESET_RUN_MAX_AGE_MS } from '../../run-ruleset.ts';
 import type { SiteBufferCache } from '../../site-buffers.ts';
 import { categoryBufferMetres, formatBufferDistance, siteBufferGeojson, siteBuffers } from '../../site-buffers.ts';
-import { reportByCategory } from '../report-consultees.ts';
+import { consulteeName, reportByCategory } from '../report-consultees.ts';
 import type { ConsulteeSelection, RemovedConsultee } from '../urls.ts';
 import { addedMatchIds, excludedMatchIds } from '../urls.ts';
 import type { MapPdfInput } from './map-pdf.ts';
@@ -38,6 +39,7 @@ import { buildReportSheets, formatDate, reportFileName, safeFileName } from './w
 
 // SQL Server takes at most 2,100 parameters per query
 const RECORD_BATCH_SIZE = 1000;
+const PARISH_CATEGORY = 'Parish, town and community councils';
 
 /** Each consultee's full consultee_area row, by id - Prisma leaves out the geometry columns. */
 async function consulteeAreaRecords(db: ManageService['db'], ids: string[]): Promise<Map<string, ConsulteeAreaRecord>> {
@@ -293,6 +295,50 @@ export async function buildReportZip({
 		selection.adds.filter((add) => add.category === NEARBY_NSIPS),
 		selection.adds.filter((add) => add.category !== NEARBY_NSIPS)
 	];
+	const listedParishes = [
+		...identified
+			.filter((match) => match.feature.properties.consulteeCategory === PARISH_CATEGORY)
+			.map((match) => ({ id: match.feature.id, name: consulteeName(match), distanceMetres: match.distanceMetres })),
+		...selection.adds.flatMap((add, index) => {
+			if (add.category !== PARISH_CATEGORY) return [];
+			const found = add.id ? consultees.find((match) => match.feature.id === add.id) : undefined;
+			return [
+				{ id: add.id ?? `added-${index}`, name: add.name, ...(found ? { distanceMetres: found.distanceMetres } : {}) }
+			];
+		})
+	];
+	const listedIds = new Set(listedParishes.map(({ id }) => id));
+	const parishRows =
+		listedParishes.length === 0
+			? []
+			: [
+					...listedParishes,
+					...consultees
+						.filter(
+							(match) =>
+								match.feature.properties.consulteeCategory === PARISH_CATEGORY &&
+								!excluded.has(match.feature.id) &&
+								!listedIds.has(match.feature.id)
+						)
+						.map((match) => ({
+							id: match.feature.id,
+							name: consulteeName(match),
+							distanceMetres: match.distanceMetres
+						}))
+				];
+	const removedParishes = removed
+		.filter((removal) => removal.category === PARISH_CATEGORY && removal.id)
+		.map((removal) => ({
+			id: removal.id!,
+			name: removal.name,
+			...(removal.match ? { distanceMetres: removal.match.distanceMetres } : {})
+		}));
+	const labelSets = await Promise.all(
+		[parishRows, removedParishes]
+			.filter((rows) => rows.length > 0)
+			.map((rows) => labelsWithReferenceData(db, PARISH_CATEGORY, true, rows))
+	);
+	const labels = new Map(labelSets.flatMap(({ labels }) => [...labels]));
 	const report = {
 		caseName: project.properties.caseName,
 		caseReference: project.properties.caseReference,
@@ -321,6 +367,7 @@ export async function buildReportZip({
 			return found ? { ...add, distanceMetres: found.distanceMetres } : add;
 		}),
 		removed,
+		labels,
 		accountInfo
 	};
 	const files: Record<string, Uint8Array> = {

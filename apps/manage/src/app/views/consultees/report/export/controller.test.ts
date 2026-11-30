@@ -60,6 +60,7 @@ function serviceWith(
 		db: {
 			$queryRaw: mock.fn(async (sql: TemplateStringsArray, ..._values: unknown[]) => {
 				const text = sql.join('');
+				if (text.includes('HAVING COUNT')) return [];
 				// the maps' search area is a query on the site alone (no table)
 				if (!/\bFROM\b/.test(text)) {
 					if (searchAreaFails) {
