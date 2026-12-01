@@ -7,6 +7,7 @@ import {
 	NARROW_ASPECT_RATIO,
 	basemapTextFont,
 	consulteeLabelLayer,
+	consulteeLabelsIconId,
 	createConsulteeLabelsPlugin,
 	datasetSourceId,
 	isNarrowPointSet,
@@ -1113,17 +1114,24 @@ describe('createConsulteeLabelsPlugin', () => {
 		assert.equal(createConsulteeLabelsPlugin({ minZoom: '8' }).minZoom, DEFAULT_LABEL_MIN_ZOOM);
 	});
 
-	test('the manifest wires the toggle button, reducer, icon and init component', async () => {
+	test('the manifest wires the toggle button, reducer, icons and init component', async () => {
 		const manifest = await createConsulteeLabelsPlugin({ labelsOn: true }).load();
 		assert.equal(manifest.InitComponent, ConsulteeLabelsInit);
 		assert.equal(manifest.reducer.initialState.labelsOn, true);
 		assert.deepEqual(manifest.reducer.actions.SET_LABELS_ON({ labelsOn: true }, false), { labelsOn: false });
-		assert.equal(manifest.icons.length, 1);
-		assert.equal(manifest.icons[0].id, 'app-consultee-labels');
+		assert.equal(manifest.icons.length, 2);
+		assert.deepEqual(
+			manifest.icons.map((icon) => icon.id),
+			['app-consultee-labels-on', 'app-consultee-labels-off']
+		);
+		assert.match(manifest.icons[0].svgContent, /fill="currentColor"/);
+		assert.doesNotMatch(manifest.icons[1].svgContent, /fill="currentColor"/);
 
 		const [button] = manifest.buttons;
 		assert.equal(button.id, 'consulteeLabels');
-		assert.equal(button.iconId, 'app-consultee-labels');
+		assert.equal(button.iconId, consulteeLabelsIconId);
+		assert.equal(button.iconId({ pluginState: { labelsOn: true } }), 'app-consultee-labels-on');
+		assert.equal(button.iconId({ pluginState: { labelsOn: false } }), 'app-consultee-labels-off');
 		for (const slot of ['mobile', 'tablet', 'desktop']) {
 			assert.equal(button[slot].slot, 'top-left');
 			assert.equal(button[slot].showLabel, true);
@@ -1145,5 +1153,18 @@ describe('createConsulteeLabelsPlugin', () => {
 		const manifest = await createConsulteeLabelsPlugin({ labelsOn: false }).load();
 		assert.equal(manifest.reducer.initialState.labelsOn, false);
 		assert.equal(manifest.buttons[0].pressedWhen({ pluginState: manifest.reducer.initialState }), false);
+		assert.equal(
+			manifest.buttons[0].iconId({ pluginState: manifest.reducer.initialState }),
+			'app-consultee-labels-off'
+		);
+	});
+});
+
+describe('consulteeLabelsIconId', () => {
+	test('uses the filled tag when labels are on and the outline when off', () => {
+		assert.equal(consulteeLabelsIconId({ pluginState: { labelsOn: true } }), 'app-consultee-labels-on');
+		assert.equal(consulteeLabelsIconId({ pluginState: { labelsOn: false } }), 'app-consultee-labels-off');
+		assert.equal(consulteeLabelsIconId({}), 'app-consultee-labels-on');
+		assert.equal(consulteeLabelsIconId(undefined), 'app-consultee-labels-on');
 	});
 });

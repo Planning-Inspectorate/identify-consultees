@@ -6,7 +6,8 @@
  * MapLibre `symbol` text layer per consultee sublayer, so every consultee carries its
  * name once the map is zoomed to the configured level (`minZoom`, page-configurable as
  * `labelMinZoom`; collision detection declutters what won't fit). A "Consultee names"
- * toolbar button toggles the labels; they are on by default.
+ * toolbar button toggles the labels (filled tag when on, outline when off); they are on
+ * by default.
  *
  *   const consulteeLabelsPlugin = createConsulteeLabelsPlugin({ datasets, minZoom: config.labelMinZoom });
  *   new defra.InteractiveMap(mapId, { ..., plugins: [datasetsPlugin, consulteeLabelsPlugin, ...] });
@@ -52,8 +53,27 @@ export const NARROW_ASPECT_RATIO = 5;
 // layer to borrow a font from
 const FALLBACK_TEXT_FONT = ['Noto Sans Regular'];
 
-const LABELS_ICON_SVG =
+const LABELS_ICON_ID_ON = 'app-consultee-labels-on';
+const LABELS_ICON_ID_OFF = 'app-consultee-labels-off';
+/** Outline tag - names off. The Icon wrapper already strokes with currentColor. */
+const LABELS_ICON_OFF_SVG =
 	'<path d="M2 4a2 2 0 0 1 2-2h6l10 10-8 8L2 12z"></path>' + '<circle cx="7" cy="7" r="2"></circle>';
+/**
+ * Filled tag - names on. fill="currentColor" overrides the Icon wrapper's fill="none"
+ * (same pattern as Defra's crosshair centre dot); evenodd cuts the string-hole.
+ */
+const LABELS_ICON_ON_SVG =
+	'<path fill="currentColor" fill-rule="evenodd" d="M2 4a2 2 0 0 1 2-2h6l10 10-8 8L2 12zM7 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"></path>';
+
+/**
+ * Toolbar icon for the Consultee names toggle: filled when labels are on, outline when off.
+ *
+ * @param {object | undefined} context - PluginContext ({ pluginState })
+ * @returns {string}
+ */
+export function consulteeLabelsIconId(context) {
+	return context?.pluginState?.labelsOn !== false ? LABELS_ICON_ID_ON : LABELS_ICON_ID_OFF;
+}
 
 /**
  * The font stack to label with: the first literal `text-font` the loaded style's text
@@ -634,12 +654,16 @@ function buildManifest(labelsOn) {
 			}
 		},
 		InitComponent: ConsulteeLabelsInit,
-		icons: [{ id: 'app-consultee-labels', svgContent: LABELS_ICON_SVG }],
+		icons: [
+			{ id: LABELS_ICON_ID_ON, svgContent: LABELS_ICON_ON_SVG },
+			{ id: LABELS_ICON_ID_OFF, svgContent: LABELS_ICON_OFF_SVG }
+		],
 		buttons: [
 			{
 				id: BUTTON_ID,
 				label: ({ pluginConfig }) => pluginConfig?.buttonLabel ?? 'Consultee names',
-				iconId: 'app-consultee-labels',
+				// Defra evaluates iconId as a context callback (see mapButtons SlotButton)
+				iconId: consulteeLabelsIconId,
 				keepFocus: true,
 				mobile: { slot: 'top-left', showLabel: true },
 				tablet: { slot: 'top-left', showLabel: true },
