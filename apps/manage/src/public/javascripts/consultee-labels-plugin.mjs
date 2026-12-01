@@ -214,6 +214,9 @@ function asLabelLine(coords) {
  * collision fight when zoomed out - labelling along the line keeps the name on the visible
  * stretch. MapLibre's `symbol-placement: point` would also place a label on every Polygon
  * part of a MultiPolygon, so multi-part boundaries are collapsed to one anchor here.
+ * A GeometryCollection that mixes a short LineString stub with a real area (common in
+ * some NSIP shapefiles) labels the area — a stub must not steal the name from the polygon
+ * the user can see.
  *
  * @param {object | undefined} geometry - a GeoJSON geometry
  * @returns {{ type: 'Point' | 'LineString', coordinates: unknown } | undefined}
@@ -301,7 +304,11 @@ export function labelGeometryOf(geometry) {
 					bestPoint = anchor;
 				}
 			}
-			return bestLine ?? bestPoint;
+			// A short stub LineString (common in mixed NSIP shapefiles) must not steal the
+			// label from a real area: prefer any compact polygon/MultiPolygon part. With no
+			// areal part, keep a Point over a line stub, and only label along a line when
+			// that is all the collection has (corridor-only GeometryCollections).
+			return bestPointArea > 0 ? bestPoint : (bestPoint ?? bestLine);
 		}
 		default:
 			return undefined;
@@ -515,6 +522,8 @@ function ensureLabelSource(map, dataset, styleLayers) {
  * from the dataset's `geojson` so MultiPolygon consultees are named once and narrow NSIP
  * corridors are labelled along a line; falls back to the dataset source once its leaf
  * layers exist. Callers can fire it early and let `idle`/`datasets:changed` land it.
+ * GeometryCollections that mix a short LineString stub with a real area (e.g. some NSIP
+ * shapefiles) label the area, not the stub.
  *
  * @param {object | undefined} map - the MapLibre map
  * @param {object} pluginConfig - the plugin descriptor (datasets, datasetId, minZoom, labelsOn, mlMap)

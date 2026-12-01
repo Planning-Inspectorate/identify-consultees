@@ -332,6 +332,56 @@ describe('labelGeometryOf', () => {
 			{ type: 'Point', coordinates: [1, 1] }
 		);
 	});
+
+	test('labels a GeometryCollection on its area, not a short LineString stub (GIS-303)', () => {
+		// Portal test chris (EN0110069): a stub line plus a tiny scrap and a real site polygon.
+		// Preferring any LineString put the name on a ~1 km stub that never fitted a label.
+		const stub = {
+			type: 'LineString',
+			coordinates: [
+				[-0.93138, 51.87955],
+				[-0.93624, 51.86997]
+			]
+		};
+		const scrap = {
+			type: 'Polygon',
+			coordinates: [
+				[
+					[-0.93863, 51.8832],
+					[-0.93515, 51.88223],
+					[-0.93832, 51.88321],
+					[-0.93826, 51.88371],
+					[-0.93863, 51.8832]
+				]
+			]
+		};
+		const site = {
+			type: 'Polygon',
+			coordinates: [SQUARE.map(([x, y]) => [x - 1, y + 50])]
+		};
+		const anchor = labelGeometryOf({
+			type: 'GeometryCollection',
+			geometries: [stub, scrap, site]
+		});
+		assert.equal(anchor?.type, 'Point');
+		assert.deepEqual(anchor?.coordinates, [0, 51]);
+		// corridor-only collections still label along the line
+		assert.equal(
+			labelGeometryOf({
+				type: 'GeometryCollection',
+				geometries: [stub, { type: 'Polygon', coordinates: [NARROW_CORRIDOR] }]
+			})?.type,
+			'LineString'
+		);
+		// a bare Point still wins when there is no areal part
+		assert.deepEqual(
+			labelGeometryOf({
+				type: 'GeometryCollection',
+				geometries: [stub, { type: 'Point', coordinates: [9, 9] }]
+			}),
+			{ type: 'Point', coordinates: [9, 9] }
+		);
+	});
 });
 
 describe('labelPointOfGeometry', () => {
