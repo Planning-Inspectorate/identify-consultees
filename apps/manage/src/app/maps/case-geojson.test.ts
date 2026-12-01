@@ -16,7 +16,8 @@ import {
 	REGIONAL_FILL_OPACITY,
 	SITE_DISPLAY_MAX_POINTS,
 	siteDisplayGeometry,
-	withAuthorityRoles
+	withAuthorityRoles,
+	withPointsAsCirclesInMixedCategories
 } from './case-geojson.ts';
 import { CONSULTEE_MAP_STYLES, UNCATEGORISED } from './consultee-map-styles.ts';
 import { computeFittedMapView } from './geometry-bounds.ts';
@@ -447,5 +448,101 @@ describe('host and bordering authorities', () => {
 	it('leaves a match with no role as it was', () => {
 		const railway = match('railway');
 		assert.strictEqual(withAuthorityRoles([railway], ruleset)[0], railway);
+	});
+});
+
+describe('withPointsAsCirclesInMixedCategories', () => {
+	const GENERATORS = 'Electricity generators with compulsory purchase order powers';
+	const square: Geometry = {
+		type: 'Polygon',
+		coordinates: [
+			[
+				[-1.5, 52.5],
+				[-1.49, 52.5],
+				[-1.49, 52.51],
+				[-1.5, 52.5]
+			]
+		]
+	};
+	function feature(id: string, consulteeCategory: string, geometry: Geometry) {
+		return { type: 'Feature' as const, id, properties: { consulteeCategory }, geometry };
+	}
+	function collection(...features: ReturnType<typeof feature>[]) {
+		return { type: 'FeatureCollection' as const, features };
+	}
+
+	it('draws the points in a category that also has areas as small closed circles around them', () => {
+		const result = withPointsAsCirclesInMixedCategories(
+			collection(
+				feature('point', GENERATORS, { type: 'Point', coordinates: [-1.5, 52.5] }),
+				feature('site', GENERATORS, square),
+				feature('hospital', 'Hospitals', { type: 'Point', coordinates: [-1.5, 52.5] })
+			)
+		);
+		const [circle, site, hospital] = result.features;
+		assert.strictEqual(circle.geometry.type, 'Polygon');
+		const [ring] = (circle.geometry as { coordinates: [number, number][][] }).coordinates;
+		assert.strictEqual(ring.length, 17);
+		assert.deepStrictEqual(ring[0], ring[ring.length - 1]);
+		// ~50m north and east of the point: 0.00045 degrees of latitude, more of longitude at 52.5N
+		const lats = ring.map(([, lat]) => lat);
+		const lngs = ring.map(([lng]) => lng);
+		assert.ok(Math.abs(Math.max(...lats) - 52.5 - 0.00045) < 0.00001);
+		assert.ok(Math.abs(Math.max(...lngs) + 1.5 - 0.00074) < 0.00001);
+		assert.deepStrictEqual(site.geometry, square);
+		assert.deepStrictEqual(hospital.geometry, { type: 'Point', coordinates: [-1.5, 52.5] });
+	});
+
+	it('draws multipoints and the points in geometry collections as circles too', () => {
+		const result = withPointsAsCirclesInMixedCategories(
+			collection(
+				feature('multi', GENERATORS, {
+					type: 'MultiPoint',
+					coordinates: [
+						[-1.5, 52.5],
+						[-1.4, 52.4]
+					]
+				}),
+				feature('collapsed', GENERATORS, {
+					type: 'GeometryCollection',
+					geometries: [square, { type: 'Point', coordinates: [-1.3, 52.3] }]
+				})
+			)
+		);
+		const [multi, collapsed] = result.features;
+		assert.strictEqual(multi.geometry.type, 'MultiPolygon');
+		assert.strictEqual((multi.geometry as { coordinates: unknown[] }).coordinates.length, 2);
+		assert.deepStrictEqual(
+			(collapsed.geometry as { geometries: Geometry[] }).geometries.map((part) => part.type),
+			['Polygon', 'Polygon']
+		);
+	});
+
+	it('leaves a category of points only as points, and a category of areas only as it was', () => {
+		const input = collection(
+			feature('hospital', 'Hospitals', { type: 'Point', coordinates: [-1.5, 52.5] }),
+			feature('hospital-2', 'Hospitals', {
+				type: 'GeometryCollection',
+				geometries: [{ type: 'Point', coordinates: [-1.4, 52.4] }]
+			}),
+			feature('parish', 'Parishes', square)
+		);
+		assert.strictEqual(withPointsAsCirclesInMixedCategories(input), input);
+	});
+
+	it('is used for the consultee layer of a case map', () => {
+		const point = {
+			...match('point'),
+			feature: { ...match('point').feature, properties: { consulteeCategory: GENERATORS } }
+		};
+		const site = {
+			...match('site'),
+			feature: { ...match('site').feature, geometry: square, properties: { consulteeCategory: GENERATORS } }
+		};
+		const config = buildCaseMapConfig(project(), [point, site], GENERATORS);
+		assert.deepStrictEqual(
+			config.consulteeGeojson.features.map((drawn) => drawn.geometry.type),
+			['Polygon', 'Polygon']
+		);
 	});
 });
