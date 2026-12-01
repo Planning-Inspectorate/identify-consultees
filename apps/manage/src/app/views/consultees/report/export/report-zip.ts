@@ -338,7 +338,11 @@ export async function buildReportZip({
 			.filter((rows) => rows.length > 0)
 			.map((rows) => labelsWithReferenceData(db, PARISH_CATEGORY, true, rows))
 	);
-	const labels = new Map(labelSets.flatMap(({ labels }) => [...labels]));
+	// only the labels that tell a parish apart - any other keeps its stored row's name in the workbook
+	const plainNames = new Map([...parishRows, ...removedParishes].map(({ id, name }) => [id, name]));
+	const labels = new Map(
+		labelSets.flatMap(({ labels }) => [...labels].filter(([id, label]) => label !== plainNames.get(id)))
+	);
 	const report = {
 		caseName: project.properties.caseName,
 		caseReference: project.properties.caseReference,
