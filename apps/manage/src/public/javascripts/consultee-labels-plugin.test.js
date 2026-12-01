@@ -4,10 +4,13 @@ import { afterEach, describe, mock, test } from 'node:test';
 import {
 	ConsulteeLabelsInit,
 	DEFAULT_LABEL_MIN_ZOOM,
+	NARROW_ASPECT_RATIO,
 	basemapTextFont,
 	consulteeLabelLayer,
 	createConsulteeLabelsPlugin,
 	datasetSourceId,
+	isNarrowPointSet,
+	labelGeometryOf,
 	labelPointCollection,
 	labelPointOfGeometry,
 	labelsEnabled,
@@ -140,6 +143,14 @@ const SMALL_SQUARE = [
 	[10.5, 10],
 	[10, 10]
 ];
+/** A north–south hairline corridor - aspect ≫ NARROW_ASPECT_RATIO, as a thin NSIP shapefile. */
+const NARROW_CORRIDOR = [
+	[0, 0],
+	[0.01, 0],
+	[0.01, 1],
+	[0, 1],
+	[0, 0]
+];
 
 const DATASET = {
 	id: 'consultee-areas',
@@ -171,6 +182,157 @@ const DATASET = {
 		]
 	}
 };
+
+describe('isNarrowPointSet', () => {
+	test(`treats a corridor at least ${NARROW_ASPECT_RATIO}× longer than it is wide as narrow`, () => {
+		assert.equal(isNarrowPointSet(NARROW_CORRIDOR), true);
+		assert.equal(isNarrowPointSet(SQUARE), false);
+		assert.equal(isNarrowPointSet([]), false);
+		assert.equal(isNarrowPointSet(undefined), false);
+	});
+});
+
+describe('labelGeometryOf', () => {
+	test('keeps compact areas as Points and lines as LineStrings', () => {
+		assert.deepEqual(labelGeometryOf({ type: 'Point', coordinates: [-1, 54] }), {
+			type: 'Point',
+			coordinates: [-1, 54]
+		});
+		assert.equal(labelGeometryOf({ type: 'Point' }), undefined);
+		assert.deepEqual(
+			labelGeometryOf({
+				type: 'LineString',
+				coordinates: [
+					[0, 0],
+					[1, 1],
+					[2, 2]
+				]
+			}),
+			{
+				type: 'LineString',
+				coordinates: [
+					[0, 0],
+					[1, 1],
+					[2, 2]
+				]
+			}
+		);
+		assert.equal(labelGeometryOf({ type: 'LineString', coordinates: [[0, 0]] }), undefined);
+		assert.deepEqual(labelGeometryOf({ type: 'Polygon', coordinates: [SQUARE] }), {
+			type: 'Point',
+			coordinates: [1, 1]
+		});
+	});
+
+	test('sorts east–west corridor MultiPolygon centres along longitude', () => {
+		const west = [
+			[0, 0],
+			[0.4, 0],
+			[0.4, 0.01],
+			[0, 0.01],
+			[0, 0]
+		];
+		const east = [
+			[0.6, 0],
+			[1, 0],
+			[1, 0.01],
+			[0.6, 0.01],
+			[0.6, 0]
+		];
+		const anchor = labelGeometryOf({ type: 'MultiPolygon', coordinates: [[east], [west]] });
+		assert.equal(anchor?.type, 'LineString');
+		assert.deepEqual(anchor?.coordinates[0], [0.2, 0.005]);
+		assert.deepEqual(anchor?.coordinates[1], [0.8, 0.005]);
+	});
+
+	test('labels a narrow corridor polygon along its outline so the name stays on-screen', () => {
+		const anchor = labelGeometryOf({ type: 'Polygon', coordinates: [NARROW_CORRIDOR] });
+		assert.equal(anchor?.type, 'LineString');
+		assert.deepEqual(anchor?.coordinates, [
+			[0, 0],
+			[0.01, 0],
+			[0.01, 1],
+			[0, 1]
+		]);
+	});
+
+	test('joins narrow MultiPolygon parts into one line along the corridor', () => {
+		const south = [
+			[0, 0],
+			[0.01, 0],
+			[0.01, 0.4],
+			[0, 0.4],
+			[0, 0]
+		];
+		const north = [
+			[0, 0.6],
+			[0.01, 0.6],
+			[0.01, 1],
+			[0, 1],
+			[0, 0.6]
+		];
+		const anchor = labelGeometryOf({ type: 'MultiPolygon', coordinates: [[south], [north]] });
+		assert.equal(anchor?.type, 'LineString');
+		assert.equal(anchor?.coordinates.length, 2);
+		// south centroid then north - sorted along the major (latitude) axis
+		assert.deepEqual(anchor?.coordinates[0], [0.005, 0.2]);
+		assert.deepEqual(anchor?.coordinates[1], [0.005, 0.8]);
+	});
+
+	test('labels a single-part narrow MultiPolygon along that part’s ring', () => {
+		const anchor = labelGeometryOf({ type: 'MultiPolygon', coordinates: [[NARROW_CORRIDOR]] });
+		assert.equal(anchor?.type, 'LineString');
+		assert.deepEqual(anchor?.coordinates, [
+			[0, 0],
+			[0.01, 0],
+			[0.01, 1],
+			[0, 1]
+		]);
+	});
+
+	test('picks a GeometryCollection part rather than dropping the feature', () => {
+		assert.deepEqual(
+			labelGeometryOf({
+				type: 'GeometryCollection',
+				geometries: [
+					{ type: 'Point', coordinates: [9, 9] },
+					{ type: 'Polygon', coordinates: [SQUARE] }
+				]
+			}),
+			{ type: 'Point', coordinates: [1, 1] }
+		);
+		assert.equal(
+			labelGeometryOf({
+				type: 'GeometryCollection',
+				geometries: [{ type: 'Polygon', coordinates: [NARROW_CORRIDOR] }]
+			})?.type,
+			'LineString'
+		);
+		// skips empty parts, and scores a MultiPolygon part by its largest ring
+		assert.deepEqual(
+			labelGeometryOf({
+				type: 'GeometryCollection',
+				geometries: [
+					{ type: 'Polygon', coordinates: [[]] },
+					{ type: 'MultiPolygon', coordinates: [[SMALL_SQUARE], [SQUARE]] }
+				]
+			}),
+			{ type: 'Point', coordinates: [1, 1] }
+		);
+		assert.equal(labelGeometryOf({ type: 'GeometryCollection' }), undefined);
+		// a MultiPolygon with a null part still scores its real rings; null maps to zero area
+		assert.deepEqual(
+			labelGeometryOf({
+				type: 'GeometryCollection',
+				geometries: [
+					{ type: 'MultiPolygon', coordinates: [[SMALL_SQUARE], null, [SQUARE]] },
+					{ type: 'Point', coordinates: [-1, 54] }
+				]
+			}),
+			{ type: 'Point', coordinates: [1, 1] }
+		);
+	});
+});
 
 describe('labelPointOfGeometry', () => {
 	test('returns points and the middle of a line as-is', () => {
@@ -272,17 +434,31 @@ describe('labelPointOfGeometry', () => {
 		assert.equal(labelPointOfGeometry(undefined), undefined);
 		assert.equal(labelPointOfGeometry({ type: 'Polygon', coordinates: [[]] }), undefined);
 		assert.equal(labelPointOfGeometry({ type: 'GeometryCollection', geometries: [] }), undefined);
+		assert.equal(labelGeometryOf({ type: 'Triangle' }), undefined);
 	});
 });
 
 describe('labelPointCollection', () => {
-	test('emits one Point feature per input, keeping properties and dropping empties', () => {
+	test('emits one anchor feature per input, keeping properties and dropping empties', () => {
 		const collection = labelPointCollection(DATASET.geojson.features);
 		assert.equal(collection.type, 'FeatureCollection');
 		assert.equal(collection.features.length, 2);
 		assert.deepEqual(collection.features[0].geometry, { type: 'Point', coordinates: [1, 1] });
 		assert.equal(collection.features[0].properties.name, DATASET.geojson.features[0].properties.name);
 		assert.deepEqual(collection.features[1].geometry, { type: 'Point', coordinates: [-1.4, 54.9] });
+	});
+
+	test('emits a LineString anchor for a narrow corridor NSIP', () => {
+		const collection = labelPointCollection([
+			{
+				id: 'yorkshire-green',
+				properties: { consulteeId: 'yorkshire-green', name: 'Yorkshire GREEN (EN020024)' },
+				geometry: { type: 'Polygon', coordinates: [NARROW_CORRIDOR] }
+			}
+		]);
+		assert.equal(collection.features.length, 1);
+		assert.equal(collection.features[0].geometry.type, 'LineString');
+		assert.equal(collection.features[0].properties.name, 'Yorkshire GREEN (EN020024)');
 	});
 
 	test('keeps only the first feature when the same consulteeId appears twice', () => {
@@ -326,6 +502,10 @@ const LEAF_LAYERS = [
 
 const LABEL_0 = 'consultee-areas-identified-0-names';
 const LABEL_1 = 'consultee-areas-identified-1-names';
+const LABEL_0_LINE = 'consultee-areas-identified-0-names-line';
+const LABEL_1_LINE = 'consultee-areas-identified-1-names-line';
+const POINT_GEOMETRY_FILTER = ['==', ['geometry-type'], 'Point'];
+const LINE_GEOMETRY_FILTER = ['==', ['geometry-type'], 'LineString'];
 
 describe('basemapTextFont', () => {
 	test('falls back to Noto Sans with no or no usable style layers', () => {
@@ -380,10 +560,11 @@ describe('consulteeLabelLayer', () => {
 		assert.equal(layer.type, 'symbol');
 		assert.equal(layer.source, 'geojson-consultee-areas');
 		assert.equal(layer.minzoom, 9);
-		assert.deepEqual(layer.filter, AREA_SUBLAYER.filter);
+		assert.deepEqual(layer.filter, ['all', AREA_SUBLAYER.filter, POINT_GEOMETRY_FILTER]);
 		assert.deepEqual(layer.layout['text-field'], ['get', 'name']);
 		assert.equal(layer.layout['text-anchor'], 'center');
 		assert.equal(layer.layout['text-offset'], undefined);
+		assert.equal(layer.layout['symbol-placement'], 'point');
 	});
 
 	test("anchors a point sublayer's label under its dot", () => {
@@ -396,11 +577,32 @@ describe('consulteeLabelLayer', () => {
 		const svgPoint = { id: 'p', style: { symbolSvgContent: '<svg />' } };
 		const layer = consulteeLabelLayer(DATASET, svgPoint, options);
 		assert.equal(layer.layout['text-anchor'], 'top');
-		assert.equal(layer.filter, undefined);
+		assert.deepEqual(layer.filter, POINT_GEOMETRY_FILTER);
 	});
 
 	test('treats a sublayer with no style as an area', () => {
 		assert.equal(consulteeLabelLayer(DATASET, { id: 'a' }, options).layout['text-anchor'], 'center');
+	});
+
+	test('places corridor labels along a line, upright in the viewport', () => {
+		const layer = consulteeLabelLayer(DATASET, AREA_SUBLAYER, { ...options, placement: 'line' });
+		assert.equal(layer.id, LABEL_0_LINE);
+		assert.equal(layer.layout['symbol-placement'], 'line');
+		assert.equal(layer.layout['text-rotation-alignment'], 'viewport');
+		assert.equal(layer.layout['text-keep-upright'], true);
+		assert.deepEqual(layer.filter, ['all', AREA_SUBLAYER.filter, LINE_GEOMETRY_FILTER]);
+	});
+
+	test('skips the geometry-type constraint when labelling the dataset source directly', () => {
+		const layer = consulteeLabelLayer(DATASET, AREA_SUBLAYER, {
+			...options,
+			constrainGeometryType: false
+		});
+		assert.deepEqual(layer.filter, AREA_SUBLAYER.filter);
+		assert.equal(
+			consulteeLabelLayer(DATASET, { id: 'bare' }, { ...options, constrainGeometryType: false }).filter,
+			undefined
+		);
 	});
 });
 
@@ -466,7 +668,7 @@ describe('syncConsulteeLabels', () => {
 		assert.equal(map.addLayer.mock.calls.length, 0);
 	});
 
-	test('adds a one-point-per-feature source and one label layer per sublayer', () => {
+	test('adds an anchor source and point plus line label layers per sublayer', () => {
 		const map = fakeMaplibre([{ layout: {}, ...LEAF_LAYERS[0] }, ...LEAF_LAYERS.slice(1)]);
 		syncConsulteeLabels(map, pluginConfig());
 		assert.equal(map.addSource.mock.calls.length, 1);
@@ -474,16 +676,20 @@ describe('syncConsulteeLabels', () => {
 		assert.equal(map.addSource.mock.calls[0].arguments[1].type, 'geojson');
 		// MultiPolygon consultees contribute a single point, so names cannot repeat per part
 		assert.equal(map.addSource.mock.calls[0].arguments[1].data.features.length, 2);
-		assert.equal(map.addLayer.mock.calls.length, 2);
-		for (const [layerId, sublayer] of [
-			[LABEL_0, AREA_SUBLAYER],
-			[LABEL_1, POINT_SUBLAYER]
+		// point + line layer for each of the two sublayers
+		assert.equal(map.addLayer.mock.calls.length, 4);
+		for (const [layerId, sublayer, geometryFilter, placement] of [
+			[LABEL_0, AREA_SUBLAYER, POINT_GEOMETRY_FILTER, 'point'],
+			[LABEL_0_LINE, AREA_SUBLAYER, LINE_GEOMETRY_FILTER, 'line'],
+			[LABEL_1, POINT_SUBLAYER, POINT_GEOMETRY_FILTER, 'point'],
+			[LABEL_1_LINE, POINT_SUBLAYER, LINE_GEOMETRY_FILTER, 'line']
 		]) {
 			const layer = map.layers.get(layerId);
 			assert.equal(layer.type, 'symbol');
 			assert.equal(layer.source, 'consultee-areas-label-points');
 			assert.equal(layer.minzoom, 9);
-			assert.deepEqual(layer.filter, sublayer.filter);
+			assert.deepEqual(layer.filter, ['all', sublayer.filter, geometryFilter]);
+			assert.equal(layer.layout['symbol-placement'], placement);
 			assert.equal(layer.layout.visibility, 'visible');
 		}
 	});
@@ -492,6 +698,7 @@ describe('syncConsulteeLabels', () => {
 		const map = fakeMaplibre(LEAF_LAYERS);
 		syncConsulteeLabels(map, pluginConfig({ minZoom: undefined }));
 		assert.equal(map.layers.get(LABEL_0).minzoom, DEFAULT_LABEL_MIN_ZOOM);
+		assert.equal(map.layers.get(LABEL_0_LINE).minzoom, DEFAULT_LABEL_MIN_ZOOM);
 	});
 
 	test('leaves an existing label source and layer alone and only resyncs visibility', () => {
@@ -499,7 +706,7 @@ describe('syncConsulteeLabels', () => {
 		syncConsulteeLabels(map, pluginConfig());
 		syncConsulteeLabels(map, pluginConfig());
 		assert.equal(map.addSource.mock.calls.length, 1);
-		assert.equal(map.addLayer.mock.calls.length, 2);
+		assert.equal(map.addLayer.mock.calls.length, 4);
 	});
 
 	test('falls back to the dataset polygon source when the dataset has no geojson', () => {
@@ -508,6 +715,8 @@ describe('syncConsulteeLabels', () => {
 		syncConsulteeLabels(map, pluginConfig({ datasets: [datasetWithoutGeojson] }));
 		assert.equal(map.addSource.mock.calls.length, 0);
 		assert.equal(map.layers.get(LABEL_0).source, 'geojson-consultee-areas');
+		assert.equal(map.layers.get(LABEL_0_LINE), undefined);
+		assert.deepEqual(map.layers.get(LABEL_0).filter, AREA_SUBLAYER.filter);
 	});
 
 	test('falls back to the dataset polygon source when geojson has no features', () => {
@@ -533,15 +742,19 @@ describe('syncConsulteeLabels', () => {
 		map.setLayoutProperty('consultee-areas-identified-0', 'visibility', 'none');
 		syncConsulteeLabels(map, pluginConfig());
 		assert.equal(map.layers.get(LABEL_0).layout.visibility, 'none');
+		assert.equal(map.layers.get(LABEL_0_LINE).layout.visibility, 'none');
 		assert.equal(map.layers.get(LABEL_1).layout.visibility, 'visible');
+		assert.equal(map.layers.get(LABEL_1_LINE).layout.visibility, 'visible');
 	});
 
 	test('hides every label when labelsOn is off and shows them again on', () => {
 		const map = fakeMaplibre(LEAF_LAYERS);
 		syncConsulteeLabels(map, pluginConfig({ labelsOn: false }));
 		assert.equal(map.layers.get(LABEL_0).layout.visibility, 'none');
+		assert.equal(map.layers.get(LABEL_0_LINE).layout.visibility, 'none');
 		syncConsulteeLabels(map, pluginConfig());
 		assert.equal(map.layers.get(LABEL_0).layout.visibility, 'visible');
+		assert.equal(map.layers.get(LABEL_0_LINE).layout.visibility, 'visible');
 	});
 
 	test('the flag stashed on the map overrides the config default', () => {
@@ -549,9 +762,11 @@ describe('syncConsulteeLabels', () => {
 		map.consulteeLabelsOn = false;
 		syncConsulteeLabels(map, pluginConfig());
 		assert.equal(map.layers.get(LABEL_0).layout.visibility, 'none');
+		assert.equal(map.layers.get(LABEL_0_LINE).layout.visibility, 'none');
 		map.consulteeLabelsOn = true;
 		syncConsulteeLabels(map, pluginConfig({ labelsOn: false }));
 		assert.equal(map.layers.get(LABEL_0).layout.visibility, 'visible');
+		assert.equal(map.layers.get(LABEL_0_LINE).layout.visibility, 'visible');
 	});
 
 	test('labels the dataset a custom datasetId names', () => {

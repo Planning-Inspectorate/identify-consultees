@@ -13,6 +13,7 @@ import {
 	fetchOsmBasemapTiles,
 	googleMapsApiKeyFromEnv,
 	insideRings,
+	isNarrowPixelRings,
 	labelText,
 	listOsmTilesForViewport,
 	lngLatToWorldPixel,
@@ -909,6 +910,30 @@ describe('static-map labels', () => {
 		assert.ok(Math.abs(at('Tiny').x - tinyX) < 1 && Math.abs(at('Tiny').y - tinyY) < 1);
 	});
 
+	test('names a narrow corridor polygon along its outline, like a thin NSIP shapefile', () => {
+		// a hairline N–S corridor through the map - too thin for the areal grid, but long enough
+		// that treating it as a line still places the name
+		const corridor = {
+			type: 'Polygon' as const,
+			coordinates: [
+				[
+					[-1.7505, 50.58],
+					[-1.7495, 50.58],
+					[-1.7495, 50.72],
+					[-1.7505, 50.72],
+					[-1.7505, 50.58]
+				]
+			]
+		};
+		const rings = corridor.coordinates.map((ring) => ring.map(([lng, lat]) => pixel(lng, lat)));
+		assert.equal(isNarrowPixelRings(rings), true);
+		const drawn = labels(
+			overlay(collection({ properties: { name: 'Yorkshire GREEN (EN020024)' }, geometry: corridor }))
+		);
+		assert.equal(drawn.length, 1);
+		assert.equal(drawn[0].text, 'Yorkshire GREEN (EN020024)');
+	});
+
 	test('leaves out a label with nowhere free, and an area off the map', () => {
 		const drawn = labels(
 			overlay(
@@ -975,6 +1000,21 @@ describe('static-map labels', () => {
 		assert.equal(insideRings([2, 2], rings), true);
 		assert.equal(insideRings([5, 5], rings), false);
 		assert.equal(insideRings([12, 5], rings), false);
+	});
+
+	test('isNarrowPixelRings is false for empty or compact rings', () => {
+		assert.equal(isNarrowPixelRings([]), false);
+		assert.equal(
+			isNarrowPixelRings([
+				[
+					[0, 0],
+					[10, 0],
+					[10, 10],
+					[0, 10]
+				]
+			]),
+			false
+		);
 	});
 });
 

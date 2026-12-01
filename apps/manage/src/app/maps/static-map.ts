@@ -621,11 +621,39 @@ export function insideRings([x, y]: [number, number], rings: [number, number][][
 	return inside;
 }
 
+/** Pixel bounding-box length/width above which an "area" is labelled like a line (corridor NSIPs). */
+const NARROW_PIXEL_ASPECT_RATIO = 5;
+
+/**
+ * True when the rings' bounding box is long and thin - a cable-route / pipeline corridor whose
+ * interior never holds a grid spot, so labelling it as an area would leave the name off the map.
+ */
+export function isNarrowPixelRings(rings: [number, number][][]): boolean {
+	const points = rings.flat();
+	if (points.length === 0) {
+		return false;
+	}
+	let left = Infinity;
+	let right = -Infinity;
+	let top = Infinity;
+	let bottom = -Infinity;
+	for (const [x, y] of points) {
+		left = Math.min(left, x);
+		right = Math.max(right, x);
+		top = Math.min(top, y);
+		bottom = Math.max(bottom, y);
+	}
+	const width = right - left;
+	const height = bottom - top;
+	const shorter = Math.max(Math.min(width, height), Number.EPSILON);
+	return Math.max(width, height) / shorter >= NARROW_PIXEL_ASPECT_RATIO;
+}
+
 /**
  * Where a feature's label could go, best first: for an area, the spots on a grid over the part of
  * it on the map, nearest that part's middle first - so a county covering the whole map is labelled
- * in the open, not off the map where its centroid is; for a line, its points on the map, nearest its
- * middle first; for a point, the point.
+ * in the open, not off the map where its centroid is; for a line (or a very narrow corridor treated
+ * as one), its points on the map, nearest its middle first; for a point, the point.
  */
 function labelSpots(rings: [number, number][][], areal: boolean, width: number, height: number): [number, number][] {
 	const points = rings.flat();
@@ -726,15 +754,15 @@ function renderLabels(
 
 	if (options.labels) {
 		const candidates = options.consulteeGeojson.features
-			.map((feature) => ({
-				text: labelText(String(feature.properties.name ?? '')),
-				spots: labelSpots(
-					visibleGeometryPixels(feature.geometry, project, width, height),
-					isArealGeometryType(feature.geometry.type),
-					width,
-					height
-				)
-			}))
+			.map((feature) => {
+				const rings = visibleGeometryPixels(feature.geometry, project, width, height);
+				// a hairline corridor never contains a grid spot inside it - label along its outline
+				const areal = isArealGeometryType(feature.geometry.type) && !isNarrowPixelRings(rings);
+				return {
+					text: labelText(String(feature.properties.name ?? '')),
+					spots: labelSpots(rings, areal, width, height)
+				};
+			})
 			.filter(({ text, spots }) => text !== '' && spots.length > 0)
 			.toSorted((a, b) => a.spots.length - b.spots.length);
 		const labelled = new Set<string>();
