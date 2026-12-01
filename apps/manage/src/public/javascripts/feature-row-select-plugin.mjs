@@ -25,7 +25,8 @@
  *   featureRowSelectPlugin.wire(map, interactPlugin);
  *
  * `wire` no-ops when the page has no consultees table (the boundary page), so
- * the plugin can be registered unconditionally. Like feature-details-plugin,
+ * the plugin can be registered unconditionally - the boundary page's shapefile
+ * radios use feature-radio-select-plugin instead. Like feature-details-plugin,
  * the behaviour lives in `wire`'s runtime calls rather than a manifest.
  *
  * The file is `.mjs`, not `.js`: the build fingerprints `javascripts/*.js`

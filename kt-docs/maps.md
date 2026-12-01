@@ -51,6 +51,10 @@ A row names its feature with `data-consultee-id` on its bulk-removal checkbox �
 
 Programmatic selection needs the interact plugin enabled — feature-details-plugin enables it at `map:ready`, and a row clicked earlier is replayed on `interact:active`. The emit carries the feature's `properties`/`geometry` (resolved from the `datasets` array) and the `layerId` of the sublayer whose filter matches it, so listeners see exactly what a click selection carries. `wire` no-ops when the page has no consultees table (the boundary page).
 
+## The boundary page's shapefile radios
+
+`public/javascripts/feature-radio-select-plugin.mjs` does the same for the project boundary page's "Confirm geometry for report" radios: choosing a radio selects its shapefile on the map, and clicking a shape checks the matching radio. Each radio's `value` is the `case_boundary` id — the same id the features carry as `fileKey`. Clearing the map selection (click outside) does not uncheck a radio: GOV.UK radios stay answered once chosen, and Continue still needs a value. A radio already checked on load (changing the check page's shapefile) is replayed onto the map when interact activates. `wire` no-ops when the page has no shapefile radios (the category pages).
+
 ## Defra map gotchas found here
 
 - Each dataset needs an `idProperty` (`consulteeId`, `reference` for the project, `fileKey` for the boundary page's shapefiles). MapLibre drops string feature ids, so without it nothing can be selected and the console warns about "string native IDs".

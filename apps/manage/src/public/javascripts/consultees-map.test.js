@@ -503,8 +503,11 @@ describe('consultees-map client helpers', () => {
 		assert.ok(plugins.some((plugin) => plugin.id === 'featureDetails'));
 		// the measure tool needs the draw bundle, which this page's scripts omit - so neither registers
 		assert.ok(!plugins.some((plugin) => plugin.id === 'measure'));
-		// and the plugin mirroring the consultees table's selected row with the map
+		// and the plugins mirroring list controls with the map: the consultees
+		// table's selected row on category pages, the shapefile radios on the
+		// boundary page (each wire() no-ops when its controls aren't on the page)
 		assert.ok(plugins.some((plugin) => plugin.id === 'featureRowSelect'));
+		assert.ok(plugins.some((plugin) => plugin.id === 'featureRadioSelect'));
 
 		// this page has consultee features, so the labels plugin registers too,
 		// at its default zoom with no labelMinZoom in the page config
