@@ -156,6 +156,28 @@ describe('feature-radio-select plugin', () => {
 		assert.equal(map.eventBus.emit.mock.callCount(), 0);
 	});
 
+	test('a radio with an empty value does not select on the map', () => {
+		const { handlers, map } = wireHarness({
+			datasets: [shapefileDataset('file-a')],
+			radios: `<form>
+				<input type="radio" name="shapefile" id="shapefile-empty" value="">
+				<input type="radio" name="shapefile" id="shapefile" value="file-a">
+			</form>`
+		});
+		handlers['interact:active']({ active: true });
+		change(document.getElementById('shapefile-empty'));
+		assert.equal(map.eventBus.emit.mock.callCount(), 0);
+	});
+
+	test('a change event on an unchecked radio is ignored', () => {
+		const { handlers, map } = wireHarness({ datasets: [shapefileDataset('file-a')] });
+		handlers['interact:active']({ active: true });
+		const radio = document.getElementById('shapefile');
+		radio.checked = false;
+		radio.dispatchEvent(new window.Event('change', { bubbles: true }));
+		assert.equal(map.eventBus.emit.mock.callCount(), 0);
+	});
+
 	test('a map selection checks the matching radio', () => {
 		const { handlers } = wireHarness({ datasets: [shapefileDataset('file-a')] });
 		handlers['interact:active']({ active: true });
