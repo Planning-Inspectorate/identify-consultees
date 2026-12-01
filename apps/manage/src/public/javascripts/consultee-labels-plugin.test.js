@@ -152,6 +152,38 @@ const NARROW_CORRIDOR = [
 	[0, 0]
 ];
 
+/**
+ * Portal test chris (EN0110069) / Chris Maps no 2 shape: a short LineString stub, a tiny scrap
+ * polygon, and a real site polygon. Preferring any line used to leave the name on the stub.
+ */
+const PORTAL_STUB_LINE = {
+	type: 'LineString',
+	coordinates: [
+		[-0.93138, 51.87955],
+		[-0.93624, 51.86997]
+	]
+};
+const PORTAL_SCRAP_POLYGON = {
+	type: 'Polygon',
+	coordinates: [
+		[
+			[-0.93863, 51.8832],
+			[-0.93515, 51.88223],
+			[-0.93832, 51.88321],
+			[-0.93826, 51.88371],
+			[-0.93863, 51.8832]
+		]
+	]
+};
+const PORTAL_SITE_POLYGON = {
+	type: 'Polygon',
+	coordinates: [SQUARE.map(([x, y]) => [x - 1, y + 50])]
+};
+const PORTAL_LIKE_COLLECTION = {
+	type: 'GeometryCollection',
+	geometries: [PORTAL_STUB_LINE, PORTAL_SCRAP_POLYGON, PORTAL_SITE_POLYGON]
+};
+
 const DATASET = {
 	id: 'consultee-areas',
 	sublayers: [AREA_SUBLAYER, POINT_SUBLAYER],
@@ -334,42 +366,38 @@ describe('labelGeometryOf', () => {
 	});
 
 	test('labels a GeometryCollection on its area, not a short LineString stub (GIS-303)', () => {
-		// Portal test chris (EN0110069): a stub line plus a tiny scrap and a real site polygon.
-		// Preferring any LineString put the name on a ~1 km stub that never fitted a label.
-		const stub = {
-			type: 'LineString',
-			coordinates: [
-				[-0.93138, 51.87955],
-				[-0.93624, 51.86997]
-			]
-		};
-		const scrap = {
-			type: 'Polygon',
-			coordinates: [
-				[
-					[-0.93863, 51.8832],
-					[-0.93515, 51.88223],
-					[-0.93832, 51.88321],
-					[-0.93826, 51.88371],
-					[-0.93863, 51.8832]
-				]
-			]
-		};
-		const site = {
-			type: 'Polygon',
-			coordinates: [SQUARE.map(([x, y]) => [x - 1, y + 50])]
-		};
-		const anchor = labelGeometryOf({
-			type: 'GeometryCollection',
-			geometries: [stub, scrap, site]
-		});
+		const anchor = labelGeometryOf(PORTAL_LIKE_COLLECTION);
 		assert.equal(anchor?.type, 'Point');
 		assert.deepEqual(anchor?.coordinates, [0, 51]);
+		// part order must not matter - stub last still centres on the site
+		assert.deepEqual(
+			labelGeometryOf({
+				type: 'GeometryCollection',
+				geometries: [PORTAL_SITE_POLYGON, PORTAL_SCRAP_POLYGON, PORTAL_STUB_LINE]
+			}),
+			anchor
+		);
+		// a MultiPolygon site beside a stub is still labelled on the largest ring
+		assert.deepEqual(
+			labelGeometryOf({
+				type: 'GeometryCollection',
+				geometries: [PORTAL_STUB_LINE, { type: 'MultiPolygon', coordinates: [[SMALL_SQUARE], [SQUARE]] }]
+			}),
+			{ type: 'Point', coordinates: [1, 1] }
+		);
+		// a MultiLineString stub must not beat an areal part either
+		assert.equal(
+			labelGeometryOf({
+				type: 'GeometryCollection',
+				geometries: [{ type: 'MultiLineString', coordinates: [PORTAL_STUB_LINE.coordinates] }, PORTAL_SITE_POLYGON]
+			})?.type,
+			'Point'
+		);
 		// corridor-only collections still label along the line
 		assert.equal(
 			labelGeometryOf({
 				type: 'GeometryCollection',
-				geometries: [stub, { type: 'Polygon', coordinates: [NARROW_CORRIDOR] }]
+				geometries: [PORTAL_STUB_LINE, { type: 'Polygon', coordinates: [NARROW_CORRIDOR] }]
 			})?.type,
 			'LineString'
 		);
@@ -377,10 +405,15 @@ describe('labelGeometryOf', () => {
 		assert.deepEqual(
 			labelGeometryOf({
 				type: 'GeometryCollection',
-				geometries: [stub, { type: 'Point', coordinates: [9, 9] }]
+				geometries: [PORTAL_STUB_LINE, { type: 'Point', coordinates: [9, 9] }]
 			}),
 			{ type: 'Point', coordinates: [9, 9] }
 		);
+		// a stub alone is still labelled (along the line) rather than dropped
+		assert.deepEqual(labelGeometryOf({ type: 'GeometryCollection', geometries: [PORTAL_STUB_LINE] }), {
+			type: 'LineString',
+			coordinates: PORTAL_STUB_LINE.coordinates
+		});
 	});
 });
 
@@ -509,6 +542,43 @@ describe('labelPointCollection', () => {
 		assert.equal(collection.features.length, 1);
 		assert.equal(collection.features[0].geometry.type, 'LineString');
 		assert.equal(collection.features[0].properties.name, 'Yorkshire GREEN (EN020024)');
+	});
+
+	test('emits a Point anchor for a GeometryCollection NSIP with a stub line (GIS-303)', () => {
+		// the map's label source is built from this collection: a Point feeds the point
+		// symbol layer; a LineString stub would feed the line layer and never show the name
+		const collection = labelPointCollection([
+			{
+				id: '3cefc05a-0c73-bffb-9c36-fc2afbcb62a8',
+				properties: {
+					consulteeId: '3cefc05a-0c73-bffb-9c36-fc2afbcb62a8',
+					name: 'Portal test chris (EN0110069)',
+					consulteeCategory: 'NSIPs',
+					identified: 'true',
+					addedByHand: 'false'
+				},
+				geometry: PORTAL_LIKE_COLLECTION
+			},
+			{
+				id: 'chris-maps-2',
+				properties: {
+					consulteeId: 'chris-maps-2',
+					name: 'Chris Maps no 2 (TR0110042)',
+					consulteeCategory: 'NSIPs'
+				},
+				geometry: {
+					type: 'GeometryCollection',
+					geometries: [PORTAL_SITE_POLYGON, PORTAL_STUB_LINE]
+				}
+			}
+		]);
+		assert.equal(collection.features.length, 2);
+		for (const feature of collection.features) {
+			assert.equal(feature.geometry.type, 'Point');
+			assert.match(feature.properties.name, /\(EN0110069\)|\(TR0110042\)/);
+		}
+		assert.deepEqual(collection.features[0].geometry.coordinates, [0, 51]);
+		assert.deepEqual(labelPointOfGeometry(PORTAL_LIKE_COLLECTION), [0, 51]);
 	});
 
 	test('keeps only the first feature when the same consulteeId appears twice', () => {
@@ -742,6 +812,43 @@ describe('syncConsulteeLabels', () => {
 			assert.equal(layer.layout['symbol-placement'], placement);
 			assert.equal(layer.layout.visibility, 'visible');
 		}
+	});
+
+	test('puts GeometryCollection NSIPs on the point label source, not the line stub (GIS-303)', () => {
+		const nsipSublayer = {
+			id: 'identified-0',
+			label: 'NSIPs',
+			filter: ['==', ['get', 'consulteeCategory'], 'NSIPs'],
+			style: { fill: '#1d70b8' }
+		};
+		const dataset = {
+			id: 'consultee-areas',
+			sublayers: [nsipSublayer],
+			geojson: {
+				type: 'FeatureCollection',
+				features: [
+					{
+						id: 'portal-test-chris',
+						properties: {
+							consulteeId: 'portal-test-chris',
+							name: 'Portal test chris (EN0110069)',
+							consulteeCategory: 'NSIPs'
+						},
+						geometry: PORTAL_LIKE_COLLECTION
+					}
+				]
+			}
+		};
+		const map = fakeMaplibre([{ id: 'consultee-areas-identified-0', source: 'geojson-consultee-areas', layout: {} }]);
+		syncConsulteeLabels(map, pluginConfig({ datasets: [dataset] }));
+		const anchors = map.addSource.mock.calls[0].arguments[1].data.features;
+		assert.equal(anchors.length, 1);
+		assert.equal(anchors[0].geometry.type, 'Point');
+		assert.deepEqual(anchors[0].geometry.coordinates, [0, 51]);
+		assert.equal(anchors[0].properties.name, 'Portal test chris (EN0110069)');
+		// point layer is what draws areal names; line layer would never match a Point anchor
+		assert.equal(map.layers.get(LABEL_0).layout['symbol-placement'], 'point');
+		assert.deepEqual(map.layers.get(LABEL_0).filter, ['all', nsipSublayer.filter, POINT_GEOMETRY_FILTER]);
 	});
 
 	test('falls back to the default zoom when none is configured', () => {
