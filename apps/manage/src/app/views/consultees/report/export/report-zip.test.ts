@@ -296,6 +296,50 @@ describe("the report's maps", () => {
 		assert.match(xml, /Parish without an area/);
 		assert.match(xml, /Parish outside the run/);
 	});
+
+	it("keeps a parish's stored name when no label is needed to tell it apart", async () => {
+		const id = '55555555-5555-5555-5555-555555555555';
+		const category = 'Parish, town and community councils';
+		const service = {
+			db: {
+				$queryRaw: mock.fn(async (sql: TemplateStringsArray) => {
+					const text = sql.join('');
+					if (text.includes('SELECT LOWER(consultee)')) {
+						return [];
+					}
+					if (!/\bFROM\b/.test(text)) {
+						return [{ wkt: 'POLYGON((-1.7 52.3, -1.3 52.3, -1.3 52.7, -1.7 52.7, -1.7 52.3))' }];
+					}
+					return [{ id, geometryWkt: 'POINT(-1.5 52.5)' }];
+				}),
+				consulteeArea: {
+					findMany: mock.fn(async () => [
+						{ id, consultee: 'Stored Parish Council', consulteeCategory: category, metadata: '{}' }
+					])
+				},
+				caseBoundary: { findMany: mock.fn(async () => []) }
+			},
+			logger: mockLogger(),
+			nearbySearchRadiusMetres: 20_000,
+			nearbyNsipRadiusMetres: 0
+		};
+		const parish = match(id, category, 'parish-host');
+		parish.feature.properties.consultee = 'Run Parish Council';
+		const result = await buildReportZip({
+			service: service as never,
+			project: PROJECT,
+			ruleset: RULESET,
+			consultees: [parish],
+			selection: { removed: [], adds: [] }
+		});
+		const files = unzipSync(result.contents);
+		const workbookName = Object.keys(files).find((name) => name.endsWith('.xlsx'))!;
+		const xml = Object.values(unzipSync(files[workbookName]))
+			.map((file) => Buffer.from(file).toString('utf8'))
+			.join('\n');
+		assert.match(xml, /Stored Parish Council/);
+		assert.doesNotMatch(xml, /Run Parish Council/);
+	});
 });
 
 describe("a report map's view", () => {

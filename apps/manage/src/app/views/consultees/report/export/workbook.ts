@@ -708,6 +708,8 @@ function sheetName(category: string, used: Set<string>): string {
 /** The workbook's sheets: Summary, then one non-empty sheet per category. */
 export function buildReportSheets(report: ReportExport, config: ReportConfig = REPORT_CONFIG) {
 	const tabs = groupTabs(report, config);
+	// a category's sheet takes the columns of the first group it's found under - the rulesets list
+	// each category under one group only, so its rows all share them
 	const categories = new Map<string, { tab: GroupTab; rows: SortableRow[] }>();
 	for (const [tab, content] of tabs) {
 		for (const row of content.sourceRows) {
