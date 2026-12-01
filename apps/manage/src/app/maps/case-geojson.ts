@@ -11,7 +11,7 @@ import type {
 	Ruleset
 } from '@pins/identify-consultees-database/src/geospatial/rulesets.ts';
 import { isIdentified } from '@pins/identify-consultees-database/src/geospatial/rulesets.ts';
-import type { Geometry } from '@pins/identify-consultees-database/src/geospatial/wkt.ts';
+import type { Geometry, Position } from '@pins/identify-consultees-database/src/geospatial/wkt.ts';
 import { REPORT_CONFIG } from '../report-config.ts';
 import { kilometres } from '../views/consultees/consultee-labels.ts';
 import type { ColourMap } from './consultee-map-styles.ts';
@@ -322,6 +322,65 @@ function withFillOpacity(
 	};
 }
 
+// the interactive map draws a category's sublayer as dots or as areas, never both - so in a category
+// with both (electricity generators: point sites, polygon sites, and small sites simplified to
+// points), the points would be dropped and only their names drawn. There, each point is drawn as a
+// small circle instead - its 2px outline keeps it visible at the map's opening zoom
+export const MIXED_CATEGORY_POINT_RADIUS_METRES = 50;
+const CIRCLE_SEGMENTS = 16;
+const METRES_PER_DEGREE_LATITUDE = 111_320;
+
+function circleRing([lng, lat]: Position): Position[] {
+	const latRadius = MIXED_CATEGORY_POINT_RADIUS_METRES / METRES_PER_DEGREE_LATITUDE;
+	const lngRadius = latRadius / Math.cos((lat * Math.PI) / 180);
+	return Array.from({ length: CIRCLE_SEGMENTS + 1 }, (_, index) => {
+		const angle = ((index % CIRCLE_SEGMENTS) / CIRCLE_SEGMENTS) * 2 * Math.PI;
+		return [lng + lngRadius * Math.cos(angle), lat + latRadius * Math.sin(angle)];
+	});
+}
+
+function pointsAsCircles(geometry: Geometry): Geometry {
+	switch (geometry.type) {
+		case 'Point':
+			return { type: 'Polygon', coordinates: [circleRing(geometry.coordinates)] };
+		case 'MultiPoint':
+			return { type: 'MultiPolygon', coordinates: geometry.coordinates.map((position) => [circleRing(position)]) };
+		case 'GeometryCollection':
+			return { type: 'GeometryCollection', geometries: geometry.geometries.map(pointsAsCircles) };
+		default:
+			return geometry;
+	}
+}
+
+function isPointsOnly(geometry: Geometry): boolean {
+	return geometry.type === 'GeometryCollection'
+		? geometry.geometries.every(isPointsOnly)
+		: geometry.type === 'Point' || geometry.type === 'MultiPoint';
+}
+
+/** `collection` with the points in each category that also has lines or areas drawn as small circles (see MIXED_CATEGORY_POINT_RADIUS_METRES). */
+export function withPointsAsCirclesInMixedCategories(collection: GeoJsonFeatureCollection): GeoJsonFeatureCollection {
+	const categories = (pointsOnly: boolean) =>
+		new Set(
+			collection.features
+				.filter((feature) => isPointsOnly(feature.geometry) === pointsOnly)
+				.map((feature) => feature.properties.consulteeCategory)
+		);
+	const withPoints = categories(true);
+	const mixed = new Set([...categories(false)].filter((category) => withPoints.has(category)));
+	if (mixed.size === 0) {
+		return collection;
+	}
+	return {
+		...collection,
+		features: collection.features.map((feature) =>
+			mixed.has(feature.properties.consulteeCategory)
+				? { ...feature, geometry: roundGeometry(pointsAsCircles(feature.geometry)) }
+				: feature
+		)
+	};
+}
+
 /** `matches` with their display geometry from `geometries`; any with none (nearby context not touching the area) are left out. */
 function withDisplayGeometry(matches: MapMatch[], geometries: Map<string, Geometry>): MapMatch[] {
 	return matches.flatMap((match) => {
@@ -345,7 +404,10 @@ export function buildCaseMapConfig(
 		{ type: 'Feature', properties: {}, geometry: searchArea.area }
 	];
 	const drawn = searchArea ? withDisplayGeometry(matches, searchArea.geometries) : matches;
-	const consulteeGeojson = withFillOpacity(buildConsulteeMatchesGeojson(drawn, colours), searchAreaFeatures);
+	const consulteeGeojson = withFillOpacity(
+		withPointsAsCirclesInMixedCategories(buildConsulteeMatchesGeojson(drawn, colours)),
+		searchAreaFeatures
+	);
 	// the map opens on the site - widened to take in any consultee added by hand from beyond where
 	// the run looked, or it would be off the map
 	const view = computeFittedMapView(
