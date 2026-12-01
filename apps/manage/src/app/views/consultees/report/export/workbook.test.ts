@@ -203,6 +203,21 @@ describe('report workbook', () => {
 		);
 	});
 
+	it('makes valid worksheet names for empty, control-character and apostrophe-only categories', () => {
+		const sheets = sheetsOf(
+			report({
+				added: [
+					{ category: '', name: 'Uncategorised', reason: '' },
+					{ category: "'''", name: 'Apostrophes', reason: '' },
+					{ category: 'Council\u0001area', name: 'Control character', reason: '' }
+				]
+			})
+		);
+		assert.equal(categorySheet(sheets, 'No category').sheet, 'No category');
+		assert.equal(categorySheet(sheets, "'''").sheet, 'No category (2)');
+		assert.equal(categorySheet(sheets, 'Council\u0001area').sheet, 'Council-area');
+	});
+
 	it("lists each Nearby NSIP with its case's details from its record, and counts them in the Summary", () => {
 		const nearbyNsip = {
 			...match('n', NEARBY_NSIPS, 'Neighbouring Solar Farm (EN010200)', 'odd', 2_345),

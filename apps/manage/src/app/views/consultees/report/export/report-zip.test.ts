@@ -272,7 +272,16 @@ describe("the report's maps", () => {
 			consultees: matches,
 			selection: {
 				removed: [{ id: ids[2], category, name: 'Middleton', reason: 'Removed' }],
-				adds: [{ id: ids[1], category, name: 'Middleton', reason: 'Added' }]
+				adds: [
+					{ id: ids[1], category, name: 'Middleton', reason: 'Added' },
+					{ category, name: 'Parish without an area', reason: 'Added by name' },
+					{
+						id: '44444444-4444-4444-4444-444444444444',
+						category,
+						name: 'Parish outside the run',
+						reason: 'Added from reference data'
+					}
+				]
 			}
 		});
 		const files = unzipSync(result.contents);
@@ -284,6 +293,8 @@ describe("the report's maps", () => {
 		assert.match(xml, /Middleton \(Lancaster\)/);
 		assert.match(xml, /Middleton \(Ribble Valley\)/);
 		assert.match(xml, /Middleton \(Cumbria\)/);
+		assert.match(xml, /Parish without an area/);
+		assert.match(xml, /Parish outside the run/);
 	});
 });
 
