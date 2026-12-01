@@ -163,10 +163,11 @@ function wireFeatureRadioSelect(map, _interactPlugin, { datasets }) {
 	}
 
 	map.on('interact:selectionchange', ({ selectedFeatures }) => {
-		const featureId = selectedFeatures?.[0]?.featureId;
+		const features = selectedFeatures ?? [];
+		const featureId = features[0]?.featureId;
 		if (featureId != null) {
 			selectedId = String(featureId);
-			syncRadioFromSelection(document, selectedFeatures ?? []);
+			syncRadioFromSelection(document, features);
 		}
 	});
 	map.on('interact:active', ({ active }) => {
