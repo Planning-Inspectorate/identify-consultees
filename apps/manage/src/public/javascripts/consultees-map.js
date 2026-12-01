@@ -16,6 +16,7 @@
 
 import { createConsulteeLabelsPlugin } from './consultee-labels-plugin.mjs';
 import { createFeatureDetailsPlugin } from './feature-details-plugin.mjs';
+import { createFeatureRadioSelectPlugin } from './feature-radio-select-plugin.mjs';
 import { createFeatureRowSelectPlugin } from './feature-row-select-plugin.mjs';
 import { createLayersKeyPlugin } from './layers-key-plugin.mjs';
 import { createMapLoadingPlugin } from './map-loading-plugin.mjs';
@@ -418,6 +419,9 @@ export function initConsulteeMap(mapId) {
 		// and on those pages the consultees table under the map mirrors the map's
 		// selection: a row click selects its feature, a feature click greys its row
 		const featureRowSelectPlugin = createFeatureRowSelectPlugin({ datasets });
+		// on the boundary page the shapefile radios under the map do the same:
+		// choosing a radio selects its shape, clicking a shape checks its radio
+		const featureRadioSelectPlugin = createFeatureRadioSelectPlugin({ datasets });
 		// a plugin labels each consultee area with its name from a configured zoom
 		// (the page config's labelMinZoom), with a Consultee names toolbar button to
 		// toggle them - only where the map has consultees to label
@@ -443,6 +447,7 @@ export function initConsulteeMap(mapId) {
 				featureDetailsPlugin,
 				...(measurePlugin ? [drawPlugin, measurePlugin] : []),
 				featureRowSelectPlugin,
+				featureRadioSelectPlugin,
 				...(interactPlugin ? [interactPlugin] : [])
 			]
 		});
@@ -450,6 +455,7 @@ export function initConsulteeMap(mapId) {
 		if (interactPlugin) {
 			featureDetailsPlugin.wire(map, interactPlugin);
 			featureRowSelectPlugin.wire(map, interactPlugin);
+			featureRadioSelectPlugin.wire(map, interactPlugin);
 			if (drawPlugin) {
 				// a measure session's vertex clicks land on the consultee areas too - suspend
 				// interact's feature selection while draw runs, restoring it when it ends.
