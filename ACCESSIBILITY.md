@@ -74,7 +74,7 @@ Minimum habit for any UI change:
 
 1. **Automated** — keep the axe checks green: `pages.a11y.test.ts` (unit) and the Playwright a11y
    project (e2e). Add coverage when adding pages. See
-   [`kt-docs/testing.md`](./kt-docs/testing.md).
+   [`docs/testing.md`](./docs/testing.md).
 2. **Keyboard pass** — complete the changed journey with Tab / Shift+Tab / Enter / Space / arrows only.
 3. **Zoom and reflow** — check at 400% zoom and a narrow viewport; no horizontal scroll or lost content.
 4. **Screen reader spot check** — VoiceOver (macOS) on anything new involving dynamic regions, error
@@ -100,13 +100,13 @@ known barriers.
 
 ## Staying current
 
-Component accessibility fixes mostly arrive as GOV.UK Frontend and MoJ releases. Take them — the cadence is in [Handover: keeping it accessible](./kt-docs/handover.md#keeping-it-accessible) and [keeping the design system current](./kt-docs/handover.md#keeping-the-design-system-current). Review the accessibility statement after a significant UI change and at least once a year. A new WCAG success criterion on the Service Manual is a backlog item.
+Component accessibility fixes mostly arrive as GOV.UK Frontend and MoJ releases. Take them — the cadence is in [Handover: keeping it accessible](./docs/handover.md#keeping-it-accessible) and [keeping the design system current](./docs/handover.md#keeping-the-design-system-current). Review the accessibility statement after a significant UI change and at least once a year. A new WCAG success criterion on the Service Manual is a backlog item.
 
 ## Related documents
 
-- [Handover](./kt-docs/handover.md) — service-team guide, including accessibility and design-system upkeep
+- [Handover](./docs/handover.md) — service-team guide, including accessibility and design-system upkeep
 - [AGENTS.md](./AGENTS.md) — GDS design/frontend rules and the Service Standard checklist
 - [`docs/maps.md`](./docs/maps.md) — GIS styling for map overlays, legends and static maps
-- [`kt-docs/frontend-conventions.md`](./kt-docs/frontend-conventions.md) — engineering checklist before merging UI changes
-- [`kt-docs/testing.md`](./kt-docs/testing.md) — test matrix including the a11y projects
+- [`docs/frontend-conventions.md`](./docs/frontend-conventions.md) — engineering checklist before merging UI changes
+- [`docs/testing.md`](./docs/testing.md) — test matrix including the a11y projects
 - [CONTRIBUTING.md](./CONTRIBUTING.md) — contribution workflow

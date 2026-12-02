@@ -90,7 +90,7 @@ export interface RulesetSettings {
 	/**
 	 * Categories the rulesets name that no reference data provides yet. Their conditions match
 	 * nothing until data with these category names is loaded - deliberately, rather than being left
-	 * out of the rulesets (see kt-docs/data/screening-engine.md).
+	 * out of the rulesets (see docs/data/screening-engine.md).
 	 */
 	categoriesAwaitingData: ReadonlySet<string>;
 }

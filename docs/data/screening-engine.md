@@ -45,7 +45,7 @@ Python decides which queries to run and combines the results; the geometry maths
 
 5. **Merge**: each consultee once, with its smallest distance and every reason, `condition` reasons in the ruleset's order and then `nearby`. Bordering matches nothing else measured get their distance measured here.
 
-No geometry or metadata is read for the matches: the maps draw from their own display geometry (see [Maps](../maps.md)), and the report reads each consultee's stored row.
+No geometry or metadata is read for the matches: the maps draw from their own display geometry (see [Maps](../interactive-map.md)), and the report reads each consultee's stored row.
 
 The report pages turn reasons into **Why identified** text (`apps/manage/src/app/views/consultees/reasons.ts`), one per line:
 
@@ -57,7 +57,7 @@ The report pages turn reasons into **Why identified** text (`apps/manage/src/app
 | Nearby                   | `Within 20km of the site` (map context only - see below)                                           |
 | Nearby NSIP              | `Another NSIP within 10km of the site` - another case near the site (see [Web app](../web-app.md)) |
 
-**The report is what the conditions identified.** The check page, category pages and remove page list, and the report itself contains, only consultees that met at least one condition, and Nearby NSIPs (`isIdentified`), and leave the nearby reason out of **Why identified**. Consultees only the nearby search found are context, not report content: the category maps draw them fainter (see [Maps](../maps.md#layers)).
+**The report is what the conditions identified.** The check page, category pages and remove page list, and the report itself contains, only consultees that met at least one condition, and Nearby NSIPs (`isIdentified`), and leave the nearby reason out of **Why identified**. Consultees only the nearby search found are context, not report content: the category maps draw them fainter (see [Maps](../interactive-map.md#layers)).
 
 ## Tolerances
 

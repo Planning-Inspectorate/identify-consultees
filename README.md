@@ -9,29 +9,30 @@ Finds who must be consulted about a Nationally Significant Infrastructure Projec
 | `packages/database` | Prisma schema, migrations, geospatial SQL, rulesets, data import |
 | `config` | **What the service does**: rulesets, report, map and distance settings. See [`config/README.md`](./config/README.md) |
 | `infrastructure` | Terraform for Azure |
+| `docs` | How the service works and how to keep it. Start at [`docs/README.md`](./docs/README.md) |
 
 ## Documentation
 
-Start with the [handover](./kt-docs/handover.md) if you are taking the service on. The [knowledge-transfer index](./kt-docs/README.md) lists the rest of how it works. Pages there are plain Markdown, so each one can be copied to Confluence.
+Start with the [handover](./docs/handover.md) if you are taking the service on. The [documentation index](./docs/README.md) lists the rest. Pages there are plain Markdown, so each one can be copied to Confluence.
 
 | You need to | Read |
 | ----------- | ---- |
-| Take the service on, and keep it patched, accessible and on the design system | [Handover](./kt-docs/handover.md) |
-| See how the pieces fit, what is built, and what is not | [Overview](./kt-docs/overview.md) |
-| Run it locally, or fix a local problem | [Run it locally](#run-it-locally) below, then [Local development](./kt-docs/local-development.md) |
+| Take the service on, and keep it patched, accessible and on the design system | [Handover](./docs/handover.md) |
+| See how the pieces fit, what is built, and what is not | [Overview](./docs/overview.md) |
+| Run it locally, or fix a local problem | [Run it locally](#run-it-locally) below, then [Local development](./docs/local-development.md) |
 | Change a page, the schema, or Azure | [Contributing](./CONTRIBUTING.md) |
 | Change a ruleset, the report, a distance, or map colours without code | [`config/README.md`](./config/README.md) |
-| Change a page or journey | [Web app](./kt-docs/web-app.md), then [Frontend conventions](./kt-docs/frontend-conventions.md) |
-| Work on the maps | [How the maps are built](./kt-docs/maps.md), including [updating the Defra component without editing it](./kt-docs/maps.md#the-defra-map-component). Colours, hatches and static-map rules: [`docs/maps.md`](./docs/maps.md) |
-| Work on screening | [Screening service](./kt-docs/screening-service.md), then [Screening engine](./kt-docs/data/screening-engine.md) |
-| Work on the data | [Data model and loading](./kt-docs/data/data-model.md), [Reference data](./kt-docs/data/reference-data.md), [Screening issues](./kt-docs/data/screening-issues.md) |
-| Add or fix tests | [Testing](./kt-docs/testing.md) |
-| See an error page, or use the QA triggers | [Error pages](./kt-docs/error-pages.md) |
-| Deploy, or load data into an environment | [Deployment](./kt-docs/deployment.md) and [`infrastructure/README.md`](./infrastructure/README.md) |
-| Respond to an alert, rotate a secret, roll back | [Runbook](./kt-docs/runbook.md) |
+| Change a page or journey | [Web app](./docs/web-app.md), then [Frontend conventions](./docs/frontend-conventions.md) |
+| Work on the maps | [How the maps are built](./docs/interactive-map.md), including [updating the Defra component without editing it](./docs/interactive-map.md#the-defra-map-component). Colours, hatches and static-map rules: [`docs/maps.md`](./docs/maps.md) |
+| Work on screening | [Screening service](./docs/screening-service.md), then [Screening engine](./docs/data/screening-engine.md) |
+| Work on the data | [Data model and loading](./docs/data/data-model.md), [Reference data](./docs/data/reference-data.md), [Screening issues](./docs/data/screening-issues.md) |
+| Add or fix tests | [Testing](./docs/testing.md) |
+| See an error page, or use the QA triggers | [Error pages](./docs/error-pages.md) |
+| Deploy, or load data into an environment | [Deployment](./docs/deployment.md) and [`infrastructure/README.md`](./infrastructure/README.md) |
+| Respond to an alert, rotate a secret, roll back | [Runbook](./docs/runbook.md) |
 | Meet the accessibility bar, and keep it | [ACCESSIBILITY.md](./ACCESSIBILITY.md) |
 | Report a vulnerability, or see how patching works | [SECURITY.md](./SECURITY.md) |
-| Upgrade GOV.UK Frontend, MoJ ports, or PINS core | [Updating GOV.UK Frontend](./docs/update-govuk-frontend.md) and [Handover](./kt-docs/handover.md#keeping-the-design-system-current) |
+| Upgrade GOV.UK Frontend, MoJ ports, or PINS core | [Updating GOV.UK Frontend](./docs/update-govuk-frontend.md) and [Handover](./docs/handover.md#keeping-the-design-system-current) |
 | See what CI checks, and what is deliberately not in CI | [Quality and monitoring](./docs/quality-and-monitoring.md) |
 | Pull a failing Azure DevOps log | [CI logs](./docs/azure-devops-ci-logs.md) |
 | Understand Front Door, HTTP/2 and the origin | [HTTP and Front Door](./docs/http-and-front-door.md) |
@@ -45,9 +46,9 @@ Two incident notes, kept because the failure comes back if the constraint is for
 
 The prototype pages (`/components`, `/map-layers-demo`, the consultee-area comparison routes) are already gone. Do not follow an old removal list for them.
 
-Still open, and written up in [Overview: before go-live](./kt-docs/overview.md#before-go-live):
+Still open, and written up in [Overview: before go-live](./docs/overview.md#before-go-live):
 
-- **QA tools** stay on locally and on Dev and Test (`QA_TOOLS_ENABLED`). They serve `/error-test` and honour `?test-fail=`. Training and Prod have the flag off, so those routes 404 and the parameter does nothing. How to use them: [Error pages](./kt-docs/error-pages.md).
+- **QA tools** stay on locally and on Dev and Test (`QA_TOOLS_ENABLED`). They serve `/error-test` and honour `?test-fail=`. Training and Prod have the flag off, so those routes 404 and the parameter does nothing. How to use them: [Error pages](./docs/error-pages.md).
 - The **accessibility statement** route exists, but its footer link stays hidden until the content has been audited (`hidden: true` in `apps/manage/src/util/config-middleware.ts`).
 - The help page still says "to be confirmed" for contacts and ruleset-change timescales (`apps/manage/src/app/views/help/view.njk`).
 
@@ -66,7 +67,7 @@ Then open http://localhost:8090. `npm start` writes the `.env` files (sign-in di
 
 > **`npm start` and `npm run db-seed` replace the consultee areas in use with the 80-area sample.** Case boundaries are merged. If you've loaded the full reference data locally, apply migrations with `npm run db-migrate-prod` and start the app and function without `npm start`.
 
-On Apple Silicon, SQL Server runs under `linux/amd64` emulation (Azure SQL Edge has no `GEOGRAPHY`). Sign-in, settings and troubleshooting: [`kt-docs/local-development.md`](./kt-docs/local-development.md).
+On Apple Silicon, SQL Server runs under `linux/amd64` emulation (Azure SQL Edge has no `GEOGRAPHY`). Sign-in, settings and troubleshooting: [`docs/local-development.md`](./docs/local-development.md).
 
 ## Scripts
 

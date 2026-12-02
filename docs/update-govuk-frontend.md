@@ -27,7 +27,7 @@ Use the repo's pinned toolchain (see `AGENTS.md` → "Node and npm toolchain") �
 3. **Run `npm run test-coverage`** — the full CI gate.
 4. **Commit the result on a `chore/` branch and open a PR** — `package.json`, `package-lock.json` and `apps/manage/src/util/config-middleware.ts` change; `.static` output is gitignored and rebuilt on deploy.
 
-MoJ components and `@planning-inspectorate/core` are upgraded differently. The sortable table and multi-select are ports, not the `moj-frontend` package. See [Handover: keeping the design system current](../kt-docs/handover.md#keeping-the-design-system-current).
+MoJ components and `@planning-inspectorate/core` are upgraded differently. The sortable table and multi-select are ports, not the `moj-frontend` package. See [Handover: keeping the design system current](./handover.md#keeping-the-design-system-current).
 
 ## If the override sync reports it found nothing
 

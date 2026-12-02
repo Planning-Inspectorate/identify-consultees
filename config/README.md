@@ -34,7 +34,7 @@ Each file explains its settings at the top.
 
 A setting a file doesn't have, such as a misspelt `nsipRadiusKM`, is refused rather than ignored.
 
-Settings are keyed by consultee category (`Parish, town and community councils`, `Hospitals operated by NHS trusts and NHS foundation trusts (England)`...), which must match `consultee_area.consulteeCategory` exactly. The categories are the ones `reference-data.yaml` loads its datasets as: see [`kt-docs/data/reference-data.md`](../kt-docs/data/reference-data.md).
+Settings are keyed by consultee category (`Parish, town and community councils`, `Hospitals operated by NHS trusts and NHS foundation trusts (England)`...), which must match `consultee_area.consulteeCategory` exactly. The categories are the ones `reference-data.yaml` loads its datasets as: see [`docs/data/reference-data.md`](../docs/data/reference-data.md).
 
 ## Common changes
 
@@ -46,7 +46,7 @@ Settings are keyed by consultee category (`Parish, town and community councils`,
 2. **`report.yaml`**: under its tab's `categories`, give it a `summary` label for the Summary tab, and any `metadata` columns it exports.
 3. **`rulesets/rulesets.yaml`**: if a ruleset row names it, map the row's Consultee Type(s) wording to the category under `consulteeTypes`. If a ruleset already names the category under `categoriesAwaitingData`, take it out.
 4. **`nearby-consultees.yaml`**: only if it needs a distance other than `defaultRadiusKm`.
-5. After it's deployed, upload and load the group's file on the admin pages (see [Data model and loading](../kt-docs/data/data-model.md)).
+5. After it's deployed, upload and load the group's file on the admin pages (see [Data model and loading](../docs/data/data-model.md)).
 
 ### Rename a category
 
@@ -95,6 +95,6 @@ Each ruleset is a sheet of the rulesets workbook saved as UTF-8 CSV, with the co
 - **A new Consultee Type(s) or Logic wording** must be added to `consulteeTypes` or `logic` in `rulesets.yaml`. Until it is, the app won't start, and `npm run check-config` names the file and row.
 - **The `Group` column** decides the report tab a consultee goes on: Administrative boundaries, Public bodies, Energy, Transport or Other (anything else goes on Other).
 
-More: [`kt-docs/data/screening-engine.md`](../kt-docs/data/screening-engine.md#rulesets).
+More: [`docs/data/screening-engine.md`](../docs/data/screening-engine.md#rulesets).
 
 The Docker image copies this folder (`apps/manage/Dockerfile`), and the code finds it through `CONFIG_DIR` (`packages/database/src/config-dir.ts`). If you move it, update both.

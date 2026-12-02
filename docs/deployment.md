@@ -56,7 +56,7 @@ job:
   the environment's blob storage, skipping one already loaded, after emptying `clearQuarter`'s
   dataset if given. Both need Storage Blob Data Contributor on each environment's
   `consultees-data` container for the pipeline's identity. See "Moving the reference data on" in
-  `kt-docs/data/data-model.md`.
+  `docs/data/data-model.md`.
 - **In-app import** (Dev and Test only - `REFERENCE_DATA_CHANGES_ENABLED`): the same blobs can be
   imported from the manage app itself at `/admin/import-reference-data` (with `/admin/upload-to-blob` for getting files into the
   container) - the app's managed identity has Storage Blob Data Contributor. Consultee areas load a
@@ -65,7 +65,7 @@ job:
   every group loaded, which everything else uses - and case
   boundaries replace their table. The page shows the rows currently loaded, so a load that
   outlasts Front Door's response timeout can be confirmed by reloading it. See
-  `kt-docs/data/data-model.md`.
+  `docs/data/data-model.md`.
 - **One-off local imports**: `npm run db-import -- --type=<consultee-areas|case-boundaries> --file=<path>`
   works against any `SQL_CONNECTION_STRING` you can reach directly (e.g. from a machine with a
   route to a real environment's database), independently of any pipeline.
