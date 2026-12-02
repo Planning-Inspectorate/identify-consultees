@@ -48,7 +48,7 @@ The prototype pages (`/components`, `/map-layers-demo`, the consultee-area compa
 
 Still open, and written up in [Overview: before go-live](./docs/overview.md#before-go-live):
 
-- **QA tools** stay on locally and on Dev and Test (`QA_TOOLS_ENABLED`). They serve `/error-test` and honour `?test-fail=`. Training and Prod have the flag off, so those routes 404 and the parameter does nothing. How to use them: [Error pages](./docs/error-pages.md).
+- **QA tools** stay on locally and on Dev and Test (`ENVIRONMENT` of `dev` or `test`, with `QA_TOOLS_ENABLED`). They serve `/error-test` and honour `?test-fail=`. Training and Prod refuse them, so those routes 404 and the parameter does nothing. How to use them: [Error pages](./docs/error-pages.md).
 - The **accessibility statement** route exists, but its footer link stays hidden until the content has been audited (`hidden: true` in `apps/manage/src/util/config-middleware.ts`).
 - The help page still says "to be confirmed" for contacts and ruleset-change timescales (`apps/manage/src/app/views/help/view.njk`).
 

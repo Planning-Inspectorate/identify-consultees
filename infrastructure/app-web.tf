@@ -42,12 +42,15 @@ module "app_web" {
     APPLICATIONINSIGHTS_CONNECTION_STRING      = local.key_vault_refs["app-insights-connection-string"]
     ApplicationInsightsAgent_EXTENSION_VERSION = "~3"
     NODE_ENV                                   = var.apps_config.node_environment
-    APP_HOSTNAME                               = var.web_domains.web
-    AUTH_GROUP_APPLICATION_ACCESS              = var.apps_config.auth.group_application_access
-    AUTH_GROUP_ADMIN                           = var.apps_config.auth.group_admin
-    AUTH_CLIENT_ID                             = var.apps_config.auth.client_id
-    AUTH_CLIENT_SECRET                         = local.key_vault_refs["consultees-client-secret"]
-    AUTH_TENANT_ID                             = data.azurerm_client_config.current.tenant_id
+    # dev, test, training or prod. The app uses this to refuse the QA error triggers on
+    # training and prod; QA_TOOLS_ENABLED cannot override it.
+    ENVIRONMENT                   = var.environment
+    APP_HOSTNAME                  = var.web_domains.web
+    AUTH_GROUP_APPLICATION_ACCESS = var.apps_config.auth.group_application_access
+    AUTH_GROUP_ADMIN              = var.apps_config.auth.group_admin
+    AUTH_CLIENT_ID                = var.apps_config.auth.client_id
+    AUTH_CLIENT_SECRET            = local.key_vault_refs["consultees-client-secret"]
+    AUTH_TENANT_ID                = data.azurerm_client_config.current.tenant_id
 
     # logging
     LOG_LEVEL = var.apps_config.logging.level
@@ -99,8 +102,8 @@ module "app_web" {
     # report it (Training and Prod, loaded by the Load and Promote reference data pipelines)
     REFERENCE_DATA_CHANGES_ENABLED = tostring(var.reference_data_changes_enabled)
 
-    # whether the QA-only test hooks answer (Dev and Test) - e.g. the ruleset picker's
-    # failRuleset param; ignored on Training and Prod
+    # whether the QA-only test hooks answer. The app honours this on dev and test only;
+    # training and prod refuse the hooks whatever this value is.
     QA_TOOLS_ENABLED = tostring(var.qa_tools_enabled)
   }
 

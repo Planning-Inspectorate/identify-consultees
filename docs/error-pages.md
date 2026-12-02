@@ -25,7 +25,7 @@ The real-world causes: an unmatched 404 is any mistyped URL; a record 404 is a b
 
 ## Errors with a QA-only trigger
 
-The triggers in this section exist only where the QA tools flag is on - locally and on Dev and Test (`QA_TOOLS_ENABLED`, `qa_tools_enabled` in their tfvars). On Training and Prod the flag is off: the `/error-test` routes are never mounted (they 404 like any unmatched path, and the code behind them can't run), and every query-parameter trigger is ignored.
+The triggers in this section answer locally, and on Dev and Test when `QA_TOOLS_ENABLED` is true (`qa_tools_enabled` in their tfvars). The deployed environment name (`ENVIRONMENT`, from the Terraform environment) decides: only `dev` and `test` can open them. Training and Prod refuse them, and `QA_TOOLS_ENABLED` has no effect there. The `/error-test` routes are never mounted (they 404 like any unmatched path, and the handlers are not registered), and every query-parameter trigger is ignored.
 
 ### The error-scenario index
 
@@ -124,4 +124,4 @@ Expected: HTTP 400 and the default-handler error page showing the parser's messa
 - The HTTP status matches the table above - use `curl -i` or dev tools; a "Page not found" body served with a 200 is a bug.
 - The copy matches, and on the sanitised 500 nothing internal leaks: no error message, stack, file paths or query text.
 - Header, service navigation and footer render normally, and the "Contact IT if you continue to have problems with this service" block is there.
-- On environments where the QA tools flag is off (Training and Prod), `/error-test` 404s like any other unmatched path and the `?test-fail=`/`failRuleset` parameters do nothing - worth checking once on Prod to prove the gate holds.
+- On Training and Prod, `/error-test` 404s like any other unmatched path and the `?test-fail=`/`failRuleset` parameters do nothing, including when `QA_TOOLS_ENABLED` is set. Worth checking once on Prod to prove the gate holds.

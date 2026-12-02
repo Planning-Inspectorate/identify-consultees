@@ -95,3 +95,7 @@ waf_rate_limits = {
 web_domains = {
   web = "consultees-training.planninginspectorate.gov.uk"
 }
+
+# The app refuses the QA error triggers on training whatever this value is. Kept false here so
+# the setting is explicit.
+qa_tools_enabled = false
