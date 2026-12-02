@@ -104,7 +104,7 @@ Component accessibility fixes mostly arrive as GOV.UK Frontend and MoJ releases.
 
 ## Related documents
 
-- [Handover](./docs/handover.md) — service-team guide, including accessibility and design-system upkeep
+- [Handover](./docs/handover.md) — service team guide, including accessibility and design-system upkeep
 - [AGENTS.md](./AGENTS.md) — GDS design/frontend rules and the Service Standard checklist
 - [`docs/maps.md`](./docs/maps.md) — GIS styling for map overlays, legends and static maps
 - [`docs/frontend-conventions.md`](./docs/frontend-conventions.md) — engineering checklist before merging UI changes
