@@ -1,60 +1,13 @@
-import { acquireDbTestLock, releaseDbTestLock } from '@pins/identify-consultees-database/src/db-test-lock.ts';
-import { loadCaseBoundaries } from '@pins/identify-consultees-database/src/geospatial/case-boundaries.ts';
-import { loadConsulteeAreas } from '@pins/identify-consultees-database/src/geospatial/consultee-areas.ts';
 import assert from 'node:assert/strict';
-import { after, before, describe, test } from 'node:test';
+import { after, describe, test } from 'node:test';
 import request from 'supertest';
 import { createManageTestApp, createManageTestService } from '../testing/create-test-app.ts';
-
-// fixed ids, so the tests can find their own rows in a shared local database
-const consulteeAreaId = '44444444-0000-0000-0000-00000000ad01';
-const caseBoundaryId = '44444444-0000-0000-0000-00000000ad02';
 
 describe('admin section', () => {
 	const service = createManageTestService(true);
 	const app = createManageTestApp(service);
 
-	const cleanup = async () => {
-		await service.db.$executeRaw`DELETE FROM consultee_area WHERE id = ${consulteeAreaId}`;
-		await service.db.$executeRaw`DELETE FROM case_boundary WHERE id = ${caseBoundaryId}`;
-	};
-
-	before(async () => {
-		// this suite writes the shared tables - take turns with the other suites
-		// using them (see packages/database/src/db-test-lock.ts)
-		await acquireDbTestLock();
-		await cleanup();
-		await loadConsulteeAreas(service.db, {
-			type: 'FeatureCollection',
-			features: [
-				{
-					id: consulteeAreaId,
-					type: 'Feature',
-					geometry: { type: 'Point', coordinates: [1.5, 55.5] },
-					properties: {
-						consulteeCategory: 'Parish, town and community councils',
-						consultee: 'Admin Test Parish',
-						metadata: { FID: 612 }
-					}
-				}
-			]
-		});
-		await loadCaseBoundaries(service.db, {
-			type: 'FeatureCollection',
-			features: [
-				{
-					id: caseBoundaryId,
-					type: 'Feature',
-					geometry: { type: 'Point', coordinates: [1.5, 55.5] },
-					properties: { caseReference: 'ZZADMIN01', caseName: 'Admin Test Case' }
-				}
-			]
-		});
-	});
-
 	after(async () => {
-		await cleanup();
-		releaseDbTestLock();
 		await service.db.$disconnect().catch(() => undefined);
 	});
 
@@ -63,7 +16,7 @@ describe('admin section', () => {
 		assert.equal(response.status, 200);
 		assert.match(response.text, /<h1 class="govuk-heading-l">Admin<\/h1>/);
 		assert.match(response.text, /href="\/admin" aria-current="page">Overview<\/a>/);
-		for (const page of ['/admin/database', '/admin/upload-to-blob', '/admin/import-reference-data']) {
+		for (const page of ['/admin/upload-to-blob', '/admin/import-reference-data']) {
 			assert.match(response.text, new RegExp(`<h2[^>]*><a class="govuk-link" href="${page}">`));
 		}
 	});
@@ -80,53 +33,16 @@ describe('admin section', () => {
 		}
 	});
 
-	test('GET /admin/database counts the tables and the consultee areas by category', async () => {
-		const response = await request(app).get('/admin/database');
-		assert.equal(response.status, 200);
-		assert.match(response.text, /href="\/admin\/database" aria-current="page">Database<\/a>/);
-		assert.match(response.text, /<code>consultee_area<\/code>/);
-		assert.match(response.text, /<code>case_boundary<\/code>/);
-		assert.match(
-			response.text,
-			/href="\/admin\/database\/consultee-areas\?category=Parish%2C\+town\+and\+community\+councils">Parish, town and community councils<\/a>/
-		);
-	});
-
-	test('the consultee areas list finds a row by name, and its page shows it whole', async () => {
-		const list = await request(app).get(
-			'/admin/database/consultee-areas?category=Parish%2C+town+and+community+councils&q=Admin+Test'
-		);
-		assert.equal(list.status, 200);
-		assert.match(list.text, /Showing 1 to 1 of 1 rows\./);
-		assert.match(
-			list.text,
-			new RegExp(`href="/admin/database/consultee-areas/${consulteeAreaId}">Admin Test Parish</a>`)
-		);
-
-		const row = await request(app).get(`/admin/database/consultee-areas/${consulteeAreaId}`);
-		assert.equal(row.status, 200);
-		assert.match(row.text, /Admin Test Parish/);
-		assert.match(row.text, /&quot;FID&quot;: 612/);
-		// geometries aren't shown
-		assert.doesNotMatch(row.text, /geometrySimplified/);
-	});
-
-	test('the case boundaries list finds a row by reference, and its page shows it whole', async () => {
-		const list = await request(app).get('/admin/database/case-boundaries?q=ZZADMIN01');
-		assert.equal(list.status, 200);
-		assert.match(list.text, new RegExp(`href="/admin/database/case-boundaries/${caseBoundaryId}">ZZADMIN01</a>`));
-
-		const row = await request(app).get(`/admin/database/case-boundaries/${caseBoundaryId}`);
-		assert.equal(row.status, 200);
-		assert.match(row.text, /ZZADMIN01 Admin Test Case/);
-	});
-
-	test('a row that is not there is a 404', async () => {
-		assert.equal((await request(app).get('/admin/database/consultee-areas/not-an-id')).status, 404);
-		assert.equal(
-			(await request(app).get('/admin/database/case-boundaries/44444444-0000-0000-0000-000000000000')).status,
-			404
-		);
+	test('the removed Database pages, and their row pages, are not found', async () => {
+		for (const page of [
+			'/admin/database',
+			'/admin/database/consultee-areas?q=a',
+			'/admin/database/consultee-areas/44444444-0000-0000-0000-00000000ad01',
+			'/admin/database/case-boundaries?q=EN01',
+			'/admin/database/case-boundaries/44444444-0000-0000-0000-00000000ad02'
+		]) {
+			assert.equal((await request(app).get(page)).status, 404, page);
+		}
 	});
 
 	test('GET /admin/upload-to-blob renders the upload form in the admin layout', async () => {

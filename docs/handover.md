@@ -149,4 +149,4 @@ Owned by the team taking this on, and already written down:
 2. Glance at GOV.UK Frontend, MoJ Frontend, and `@planning-inspectorate/core` releases. Upgrade GOV.UK Frontend with the script. Port an MoJ fix only when the release notes touch sortable table or multi-select.
 3. Check the Azure action-group receivers still match who is on support.
 4. If a deploy went out, check `/health` **body** on Dev after the swap, then the later environments.
-5. If someone reports a wrong consultee or an empty map, start with `/admin/database` row counts and [screening issues](./data/screening-issues.md), not with a code change.
+5. If someone reports a wrong consultee or an empty map, start with the row counts on `/admin/import-reference-data` and [screening issues](./data/screening-issues.md), not with a code change.

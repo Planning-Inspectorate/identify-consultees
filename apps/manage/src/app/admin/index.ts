@@ -1,15 +1,7 @@
 import type { ManageService } from '#service';
-import { asyncHandler } from '@planning-inspectorate/core/util';
 import type { IRouter } from 'express';
 import { Router as createRouter } from 'express';
 import { buildAssertAdminAccess } from './access.ts';
-import {
-	buildCaseBoundariesPage,
-	buildCaseBoundaryRowPage,
-	buildConsulteeAreaRowPage,
-	buildConsulteeAreasPage,
-	buildDatabaseOverviewPage
-} from './database/controller.ts';
 import { createRoutes as createImportReferenceDataRoutes } from './import-reference-data/index.ts';
 import { adminNavigation, adminPages } from './navigation.ts';
 import { createRoutes as createUploadToBlobRoutes } from './upload-to-blob/index.ts';
@@ -40,11 +32,6 @@ export function createAdminRoutes(service: ManageService): IRouter {
 	router.get('/', (_req, res) => {
 		res.render('admin/home/view.njk', { pageHeading: 'Admin', pages: pages.slice(1) });
 	});
-	router.get('/database', asyncHandler(buildDatabaseOverviewPage(service)));
-	router.get('/database/consultee-areas', asyncHandler(buildConsulteeAreasPage(service)));
-	router.get('/database/consultee-areas/:id', asyncHandler(buildConsulteeAreaRowPage(service)));
-	router.get('/database/case-boundaries', asyncHandler(buildCaseBoundariesPage(service)));
-	router.get('/database/case-boundaries/:id', asyncHandler(buildCaseBoundaryRowPage(service)));
 	// uploading files - only where the reference data can be changed: Dev and Test (see config.ts)
 	if (service.referenceDataChanges) {
 		router.use('/upload-to-blob', createUploadToBlobRoutes(service));

@@ -6,11 +6,6 @@ export interface AdminPage {
 }
 
 const OVERVIEW: AdminPage = { href: '/admin', text: 'Overview', description: 'Every admin page.' };
-const DATABASE: AdminPage = {
-	href: '/admin/database',
-	text: 'Database',
-	description: "What's loaded: each table's rows, the consultee areas by category, and every column of a row."
-};
 const FILES: AdminPage = {
 	href: '/admin/upload-to-blob',
 	text: 'Reference data files',
@@ -34,7 +29,7 @@ const REFERENCE_DATA: AdminPage = {
  * there's no files page, and the load page only reports, as Reference data.
  */
 export function adminPages(referenceDataChanges: boolean): AdminPage[] {
-	return [OVERVIEW, DATABASE, ...(referenceDataChanges ? [FILES, LOAD] : [REFERENCE_DATA])];
+	return [OVERVIEW, ...(referenceDataChanges ? [FILES, LOAD] : [REFERENCE_DATA])];
 }
 
 /** One menu entry, current when the request is for its page (or, but for Overview, one beneath it). */
