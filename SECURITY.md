@@ -57,6 +57,10 @@ This policy does not give you permission to act in any manner inconsistent with 
 - Social engineering, phishing, physical attacks, or denial-of-service testing against live government systems without prior authorisation
 - Issues in third-party dependencies that do not affect this service in a realistic deployment — report those upstream where appropriate
 
+## Keeping the service patched
+
+Dependabot opens weekly pull requests for npm, Terraform, the Python function, and the Docker base image. `npm audit --audit-level=high` and CodeQL run on every pull request. Land a dependency change only when `main` was green first and the pull request's checks are green — the steps are [Dependency updates](./AGENTS.md#dependency-updates). Secret rotation, the Entra client secret, and the OS Maps API key are in the [runbook](./kt-docs/runbook.md#rotating-secrets). The week-to-week habit is in [Handover: keeping it secure](./kt-docs/handover.md#keeping-it-secure).
+
 ## Secure development
 
 Contributors should:
