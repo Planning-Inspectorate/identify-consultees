@@ -37,7 +37,11 @@ describe('admin access', () => {
 		const guard = buildAssertAdminAccess(svc as never);
 		const res = { status: mock.fn(() => res), render: mock.fn() };
 		const next = mock.fn();
-		guard({ session: sessionIn('app-group-id'), originalUrl: '/admin/database' } as never, res as never, next);
+		guard(
+			{ session: sessionIn('app-group-id'), originalUrl: '/admin/import-reference-data' } as never,
+			res as never,
+			next
+		);
 		assert.strictEqual(next.mock.callCount(), 0);
 		assert.deepStrictEqual(res.status.mock.calls[0].arguments, [403]);
 		assert.deepStrictEqual(res.render.mock.calls[0].arguments, ['views/errors/403.njk']);

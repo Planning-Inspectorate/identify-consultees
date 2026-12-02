@@ -236,18 +236,6 @@ $map-spinner-teal: #28a197;
 	}
 }
 
-// a stored row's metadata on the admin Database pages - long, so it scrolls rather than widening the page
-.pins-admin-json {
-	max-height: 40rem;
-	padding: index.govuk-spacing(3);
-	overflow: auto;
-	font-family: ui-monospace, Menlo, Consolas, monospace;
-	font-size: 16px;
-	overflow-wrap: anywhere;
-	white-space: pre-wrap;
-	background: index.govuk-colour('black', $variant: 'tint-95');
-}
-
 // the report check page's "Show more" details: a plain link with no triangle;
 // open, the summary moves below the list and reads "Show less" (the control
 // stays the native summary, so the toggle keeps working for keyboard/AT and
