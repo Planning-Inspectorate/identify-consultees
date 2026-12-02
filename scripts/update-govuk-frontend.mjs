@@ -17,45 +17,55 @@
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const PACKAGE_JSON = 'package.json';
 
-const run = (args) => execFileSync('npm', args, { stdio: 'inherit' });
-const out = (args) => execFileSync('npm', args, { encoding: 'utf8' }).trim();
+/**
+ * @param {{ execFileSync: typeof execFileSync, readFileSync: typeof readFileSync, writeFileSync: typeof writeFileSync, log?: (message: string) => void }} deps
+ */
+export function updateGovukFrontend({
+	execFileSync: runFile,
+	readFileSync: read,
+	writeFileSync: write,
+	log = console.log
+}) {
+	const run = (args) => runFile('npm', args, { stdio: 'inherit' });
+	const out = (args) => runFile('npm', args, { encoding: 'utf8' }).trim();
+	const pkg = () => JSON.parse(read(PACKAGE_JSON, 'utf8'));
 
-const pkg = () => JSON.parse(readFileSync(PACKAGE_JSON, 'utf8'));
+	const installed = pkg().dependencies?.['govuk-frontend'];
+	const latest = out(['view', 'govuk-frontend', 'version']);
+	log(`govuk-frontend: ${installed ?? '(not installed)'} -> ${latest}`);
 
-const installed = pkg().dependencies?.['govuk-frontend'];
-const latest = out(['view', 'govuk-frontend', 'version']);
-console.log(`govuk-frontend: ${installed ?? '(not installed)'} -> ${latest}`);
+	// updates dependencies.govuk-frontend to ^<latest> and refreshes the lockfile
+	run(['install', `govuk-frontend@^${latest}`]);
 
-// updates dependencies.govuk-frontend to ^<latest> and refreshes the lockfile
-run(['install', `govuk-frontend@^${latest}`]);
-
-// the override must stay on the same range or npm installs two copies of the
-// design system. Surgical edit keeps package.json's formatting.
-const range = pkg().dependencies['govuk-frontend'];
-const override = pkg().overrides?.['@defra/interactive-map']?.['govuk-frontend'];
-if (override === undefined) {
-	console.log('note: no @defra/interactive-map override in package.json - nothing to sync');
-} else if (override === range) {
-	console.log(`overrides.@defra/interactive-map.govuk-frontend already ${range}`);
-} else {
-	const source = readFileSync(PACKAGE_JSON, 'utf8');
-	const pattern = /("@defra\/interactive-map"\s*:\s*\{[^}]*"govuk-frontend"\s*:\s*")[^"]*(")/;
-	const updated = source.replace(pattern, `$1${range}$2`);
-	if (updated === source) {
-		throw new Error(`could not update the @defra/interactive-map override - edit package.json by hand`);
+	// the override must stay on the same range or npm installs two copies of the
+	// design system. Surgical edit keeps package.json's formatting.
+	const range = pkg().dependencies['govuk-frontend'];
+	const override = pkg().overrides?.['@defra/interactive-map']?.['govuk-frontend'];
+	if (override === undefined) {
+		log('note: no @defra/interactive-map override in package.json - nothing to sync');
+	} else if (override === range) {
+		log(`overrides.@defra/interactive-map.govuk-frontend already ${range}`);
+	} else {
+		const source = read(PACKAGE_JSON, 'utf8');
+		const pattern = /("@defra\/interactive-map"\s*:\s*\{[^}]*"govuk-frontend"\s*:\s*")[^"]*(")/;
+		const updated = source.replace(pattern, `$1${range}$2`);
+		if (updated === source) {
+			throw new Error('could not update the @defra/interactive-map override - edit package.json by hand');
+		}
+		write(PACKAGE_JSON, updated);
+		log(`overrides.@defra/interactive-map.govuk-frontend ${override} -> ${range}`);
+		run(['install']);
 	}
-	writeFileSync(PACKAGE_JSON, updated);
-	console.log(`overrides.@defra/interactive-map.govuk-frontend ${override} -> ${range}`);
-	run(['install']);
-}
 
-// fingerprinted style/asset names and config-middleware.ts regenerate from the new package
-run(['run', 'build', '--workspace', 'identify-consultees-manage']);
+	// fingerprinted style/asset names and config-middleware.ts regenerate from the new package
+	run(['run', 'build', '--workspace', 'identify-consultees-manage']);
 
-console.log(`
+	log(`
 govuk-frontend ${latest} installed and assets rebuilt.
 
 Next steps:
@@ -63,3 +73,10 @@ Next steps:
   2. npm run test-coverage
   3. commit package.json, package-lock.json and config-middleware.ts on a chore/ branch and open a PR
 `);
+}
+
+const isMain = process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isMain) {
+	updateGovukFrontend({ execFileSync, readFileSync, writeFileSync });
+}

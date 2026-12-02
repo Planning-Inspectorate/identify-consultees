@@ -9,52 +9,79 @@ import { fileURLToPath } from 'node:url';
 
 const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-function isCleanShutdown(code, signal) {
+/**
+ * @param {number | null} code
+ * @param {NodeJS.Signals | null} signal
+ */
+export function isCleanShutdown(code, signal) {
 	return signal === 'SIGINT' || signal === 'SIGTERM' || code === 130 || code === 143;
 }
 
-// start builds the assets on every restart, so the build outputs it writes —
-// src/.static and the fingerprinted names in src/util/config-middleware.ts —
-// must not count as source changes or every restart would trigger another
-const child = spawn(
-	'npx',
-	[
-		'nodemon',
-		'--watch',
-		'src',
-		'--ext',
-		'js,ts,scss,html,njk',
-		'--ignore',
-		'src/.static',
-		'--ignore',
-		'src/util/config-middleware.ts',
-		'--exec',
-		'npm run start'
-	],
-	{
-		cwd: appRoot,
-		stdio: 'inherit',
-		shell: process.platform === 'win32'
-	}
-);
+/**
+ * @param {{ spawn: typeof spawn, platform: NodeJS.Platform, on: (signal: NodeJS.Signals, listener: () => void) => void, exit: (code: number) => void, error: (error: unknown) => void, appRoot: string }} deps
+ */
+export function startDevServer({ spawn: spawnProcess, platform, on, exit, error, appRoot: root }) {
+	// start builds the assets on every restart, so the build outputs it writes —
+	// src/.static and the fingerprinted names in src/util/config-middleware.ts —
+	// must not count as source changes or every restart would trigger another
+	const child = spawnProcess(
+		'npx',
+		[
+			'nodemon',
+			'--watch',
+			'src',
+			'--ext',
+			'js,ts,scss,html,njk',
+			'--ignore',
+			'src/.static',
+			'--ignore',
+			'src/util/config-middleware.ts',
+			'--exec',
+			'npm run start'
+		],
+		{
+			cwd: root,
+			stdio: 'inherit',
+			shell: platform === 'win32'
+		}
+	);
 
-const forwardSignal = (signal) => {
-	if (!child.killed) {
-		child.kill(signal);
-	}
-};
+	const forwardSignal = (signal) => {
+		if (!child.killed) {
+			child.kill(signal);
+		}
+	};
 
-process.on('SIGINT', () => forwardSignal('SIGINT'));
-process.on('SIGTERM', () => forwardSignal('SIGTERM'));
+	on('SIGINT', () => {
+		forwardSignal('SIGINT');
+	});
+	on('SIGTERM', () => {
+		forwardSignal('SIGTERM');
+	});
 
-child.on('error', (error) => {
-	console.error(error);
-	process.exit(1);
-});
+	child.on('error', (spawnError) => {
+		error(spawnError);
+		exit(1);
+	});
 
-child.on('exit', (code, signal) => {
-	if (isCleanShutdown(code, signal)) {
-		process.exit(0);
-	}
-	process.exit(code ?? 1);
-});
+	child.on('exit', (code, signal) => {
+		if (isCleanShutdown(code, signal)) {
+			exit(0);
+			return;
+		}
+		exit(code ?? 1);
+	});
+}
+
+const isMain = process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isMain) {
+	startDevServer({
+		spawn,
+		platform: process.platform,
+		on: process.on.bind(process),
+		exit: process.exit,
+		error: console.error,
+		appRoot
+	});
+}

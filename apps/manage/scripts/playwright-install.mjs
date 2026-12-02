@@ -12,13 +12,10 @@
  */
 import { spawnSync } from 'node:child_process';
 import { platform } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const BROWSERS = ['chromium', 'firefox', 'webkit'];
-/**
- * CI runs every project headless, where the chromium headless shell is enough - skip
- * the ~190MB full-Chrome download there. Local installs keep it for headed debugging.
- */
-const SHELL_ONLY = Boolean(process.env.CI || process.env.TF_BUILD);
 /**
  * unattended-upgrades can hold the dpkg locks for minutes on a cold shared agent, so be patient:
  * ~2 minutes total (24 × 5s) of polite waiting before attempting install anyway - apt's own lock
@@ -39,10 +36,10 @@ const APT_LOCK_TIMEOUT_SECONDS = 600;
 const MAX_INSTALL_ATTEMPTS = 3;
 
 /**
- * @returns {boolean}
+ * @param {{ platform: () => NodeJS.Platform, spawnSync: typeof spawnSync }} deps
  */
-function linuxAptBusy() {
-	if (platform() !== 'linux') {
+export function linuxAptBusy({ platform: platformOf, spawnSync: spawn }) {
+	if (platformOf() !== 'linux') {
 		return false;
 	}
 
@@ -55,51 +52,68 @@ function linuxAptBusy() {
 		['pgrep', ['-x', 'dpkg']]
 	];
 
-	return checks.some(([cmd, args]) => {
-		const result = spawnSync(cmd, args, { encoding: 'utf8' });
+	return checks.some(([command, args]) => {
+		const result = spawn(command, args, { encoding: 'utf8' });
 		return result.status === 0;
 	});
 }
 
-function waitForAptLock() {
-	if (platform() !== 'linux') {
+/**
+ * @param {{ platform: () => NodeJS.Platform, isBusy: () => boolean, spawnSync: typeof spawnSync, log?: (message: string) => void, warn?: (message: string) => void, maxAttempts?: number }} deps
+ */
+export function waitForAptLock({
+	platform: platformOf,
+	isBusy,
+	spawnSync: spawn,
+	log = console.log,
+	warn = console.warn,
+	maxAttempts = MAX_LOCK_WAIT_ATTEMPTS
+}) {
+	if (platformOf() !== 'linux') {
 		return;
 	}
 
-	for (let attempt = 1; attempt <= MAX_LOCK_WAIT_ATTEMPTS; attempt += 1) {
-		if (!linuxAptBusy()) {
+	for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+		if (!isBusy()) {
 			if (attempt > 1) {
-				console.log('dpkg/apt lock released; continuing Playwright install.');
+				log('dpkg/apt lock released; continuing Playwright install.');
 			}
 			return;
 		}
-		console.log(`Waiting for dpkg/apt lock (unattended-upgrades)... (${attempt}/${MAX_LOCK_WAIT_ATTEMPTS})`);
-		spawnSync('sleep', [String(LOCK_POLL_SECONDS)], { stdio: 'ignore' });
+		log(`Waiting for dpkg/apt lock (unattended-upgrades)... (${attempt}/${maxAttempts})`);
+		spawn('sleep', [String(LOCK_POLL_SECONDS)], { stdio: 'ignore' });
 	}
 
-	console.warn('Timed out waiting for dpkg/apt lock; attempting Playwright install anyway.');
+	warn('Timed out waiting for dpkg/apt lock; attempting Playwright install anyway.');
 }
 
 /**
  * Write a drop-in so the apt-get playwright shells out to waits on the dpkg lock itself rather
  * than erroring under it. Needs passwordless sudo (present on the CI agents, which already run
  * playwright's deps install as root); skipped everywhere else.
+ *
+ * @param {{ platform: () => NodeJS.Platform, spawnSync: typeof spawnSync, log?: (message: string) => void, warn?: (message: string) => void }} deps
  */
-function configureAptLockTimeout() {
-	if (platform() !== 'linux') {
+export function configureAptLockTimeout({
+	platform: platformOf,
+	spawnSync: spawn,
+	log = console.log,
+	warn = console.warn
+}) {
+	if (platformOf() !== 'linux') {
 		return;
 	}
 
 	const dropIn = '/etc/apt/apt.conf.d/99-ci-dpkg-lock-timeout';
-	const result = spawnSync('sudo', ['-n', 'tee', dropIn], {
+	const result = spawn('sudo', ['-n', 'tee', dropIn], {
 		input: `DPkg::Lock::Timeout "${APT_LOCK_TIMEOUT_SECONDS}";\n`,
 		encoding: 'utf8',
 		stdio: ['pipe', 'ignore', 'inherit']
 	});
 	if (result.status === 0) {
-		console.log(`Configured apt to wait up to ${APT_LOCK_TIMEOUT_SECONDS}s on the dpkg lock.`);
+		log(`Configured apt to wait up to ${APT_LOCK_TIMEOUT_SECONDS}s on the dpkg lock.`);
 	} else {
-		console.warn('Could not configure the apt dpkg lock timeout - relying on the pre-install wait and retries.');
+		warn('Could not configure the apt dpkg lock timeout - relying on the pre-install wait and retries.');
 	}
 }
 
@@ -109,9 +123,11 @@ function configureAptLockTimeout() {
  * versions apt never fetched (-f install, which also removes what cannot be satisfied).
  * Until both run, every apt-get exits 100 - playwright's included. Needs passwordless
  * sudo (present on the CI agents); `sudo -n` skips silently everywhere else.
+ *
+ * @param {{ platform: () => NodeJS.Platform, spawnSync: typeof spawnSync }} deps
  */
-function repairDpkg() {
-	if (platform() !== 'linux') {
+export function repairDpkg({ platform: platformOf, spawnSync: spawn }) {
+	if (platformOf() !== 'linux') {
 		return;
 	}
 
@@ -119,33 +135,66 @@ function repairDpkg() {
 		['dpkg', '--configure', '-a'],
 		['apt-get', '-y', '-f', 'install']
 	]) {
-		spawnSync('sudo', ['-n', ...args], { stdio: 'inherit' });
+		spawn('sudo', ['-n', ...args], { stdio: 'inherit' });
 	}
 }
 
-configureAptLockTimeout();
-waitForAptLock();
-repairDpkg();
+/**
+ * @param {{ platform?: () => NodeJS.Platform, spawnSync?: typeof spawnSync, env?: NodeJS.ProcessEnv, log?: (message: string) => void, warn?: (message: string) => void, maxAttempts?: number, configureAptLockTimeout?: () => void, waitForAptLock?: () => void, repairDpkg?: () => void, linuxAptBusy?: () => boolean }} [options]
+ */
+export function installPlaywright(options = {}) {
+	const platformOf = options.platform ?? platform;
+	const spawn = options.spawnSync ?? spawnSync;
+	const env = options.env ?? process.env;
+	const log = options.log ?? console.log;
+	const warn = options.warn ?? console.warn;
+	const maxAttempts = options.maxAttempts ?? MAX_INSTALL_ATTEMPTS;
+	const configure =
+		options.configureAptLockTimeout ??
+		(() => configureAptLockTimeout({ platform: platformOf, spawnSync: spawn, log, warn }));
+	const wait =
+		options.waitForAptLock ??
+		(() =>
+			waitForAptLock({
+				platform: platformOf,
+				spawnSync: spawn,
+				log,
+				warn,
+				isBusy: () => linuxAptBusy({ platform: platformOf, spawnSync: spawn })
+			}));
+	const repair = options.repairDpkg ?? (() => repairDpkg({ platform: platformOf, spawnSync: spawn }));
+	const busy = options.linuxAptBusy ?? (() => linuxAptBusy({ platform: platformOf, spawnSync: spawn }));
 
-let status = 1;
-for (let attempt = 1; attempt <= MAX_INSTALL_ATTEMPTS; attempt += 1) {
-	const args = ['playwright', 'install', '--with-deps'];
-	if (SHELL_ONLY) {
-		args.push('--only-shell');
+	configure();
+	wait();
+	repair();
+
+	// CI runs every project headless, where the chromium headless shell is enough - skip
+	// the ~190MB full-Chrome download there. Local installs keep it for headed debugging.
+	const shellOnly = Boolean(env.CI || env.TF_BUILD);
+	let status = 1;
+	for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+		const args = ['playwright', 'install', '--with-deps'];
+		if (shellOnly) {
+			args.push('--only-shell');
+		}
+		const result = spawn('npx', [...args, ...BROWSERS], {
+			stdio: 'inherit',
+			env,
+			shell: false
+		});
+		status = result.status ?? 1;
+		if (status === 0 || attempt === maxAttempts || !busy()) {
+			break;
+		}
+		warn(`Playwright install failed while the apt lock was held; retrying (${attempt}/${maxAttempts})...`);
+		wait();
 	}
-	const result = spawnSync('npx', [...args, ...BROWSERS], {
-		stdio: 'inherit',
-		env: process.env,
-		shell: false
-	});
-	status = result.status ?? 1;
-	if (status === 0 || attempt === MAX_INSTALL_ATTEMPTS || !linuxAptBusy()) {
-		break;
-	}
-	console.warn(
-		`Playwright install failed while the apt lock was held; retrying (${attempt}/${MAX_INSTALL_ATTEMPTS})...`
-	);
-	waitForAptLock();
+	return status;
 }
 
-process.exit(status);
+const isMain = process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isMain) {
+	process.exit(installPlaywright());
+}
