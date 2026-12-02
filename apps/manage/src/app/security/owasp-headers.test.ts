@@ -65,7 +65,6 @@ describe('OWASP / map-aware CSP directives', () => {
 		assert.match(PERMISSIONS_POLICY, /microphone=\(\)/);
 		assert.match(PERMISSIONS_POLICY, /geolocation=\(\)/);
 		assert.match(PERMISSIONS_POLICY, /payment=\(\)/);
-		assert.match(PERMISSIONS_POLICY, /interest-cohort=\(\)/);
 	});
 
 	test('production HSTS matches OWASP long-lived recommendation', () => {

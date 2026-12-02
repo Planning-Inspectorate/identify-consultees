@@ -48,7 +48,7 @@ export const PERMISSIONS_POLICY =
 	'fullscreen=(self), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), ' +
 	'midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), ' +
 	'screen-wake-lock=(), sync-xhr=(self), usb=(), web-share=(), xr-spatial-tracking=(), ' +
-	'clipboard-read=(), clipboard-write=(), interest-cohort=()';
+	'clipboard-read=(), clipboard-write=()';
 
 /** Production HSTS aligned with OWASP HTTP Headers Cheat Sheet (≈2 years + preload). */
 export const STRICT_TRANSPORT_SECURITY_PRODUCTION = 'max-age=63072000; includeSubDomains; preload';
