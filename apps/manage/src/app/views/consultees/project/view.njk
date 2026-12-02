@@ -13,6 +13,7 @@
 	{{ super() }}
 	<link rel="stylesheet" href="/{{ config.vendorInteractiveMapCss }}">
 	<link rel="stylesheet" href="/{{ config.vendorDatasetsPluginCss }}">
+	{% include "views/partials/map-module-preloads.njk" %}
 {% endblock %}
 
 {% block pageContent %}

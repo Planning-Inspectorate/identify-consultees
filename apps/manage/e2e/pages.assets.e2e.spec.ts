@@ -93,3 +93,29 @@ test('every asset every page references serves, fingerprinted ones immutable and
 
 	expect(failures, `${failures.length} asset problems:\n${failures.join('\n')}`).toEqual([]);
 });
+
+// the map module imports its plugins statically, so the pages preload them from the head to
+// fetch them alongside the entry rather than after it. A preload only helps when its URL is
+// exactly the one the entry imports (a different name is a second download, not a cache hit),
+// and a plugin the entry imports but the page forgot to preload is the round trip back.
+test('the map pages preload exactly the plugin modules the map entry imports', async ({ request }) => {
+	for (const name of ['project boundary', 'report consultees']) {
+		const page = pages.find((candidate) => candidate.name === name);
+		expect(page, `${name} is one of the pages`).toBeTruthy();
+
+		const html = await (await request.get(page!.path)).text();
+		const preloaded = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map((match) => match[1]);
+		expect(preloaded.length, `${name} preloads the map plugins`).toBeGreaterThan(0);
+
+		const entryUrl = html.match(/<script type="module" src="(\/javascripts\/consultees-map-[0-9a-f]{8}\.js)">/)?.[1];
+		expect(entryUrl, `${name} loads the map entry module`).toBeTruthy();
+		const entry = await (await request.get(entryUrl!)).text();
+		const imported = [...entry.matchAll(/\.\/([a-z0-9-]+-[0-9a-f]{8}\.mjs)/g)].map(
+			(match) => `/javascripts/${match[1]}`
+		);
+
+		expect([...new Set(preloaded)].sort(), `${name}: preloads vs the entry's imports`).toEqual(
+			[...new Set(imported)].sort()
+		);
+	}
+});

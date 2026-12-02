@@ -9,6 +9,32 @@ import { DEFRA_VENDOR_ROOTS } from './vendor-assets.ts';
  * they are needed.
  */
 
+/**
+ * The map module's plugin files: every `javascripts/*.mjs` in the build manifest
+ * (all are plugins `consultees-map.js` statically imports).
+ */
+const MAP_MODULE_PATTERN = /^javascripts\/.+\.mjs$/;
+
+/**
+ * The fingerprinted plugin modules `consultees-map.js` imports, as same-origin
+ * URLs for `<link rel="modulepreload">` on the two map pages. Without them the
+ * browser fetches the entry module, only then learns of its imports, and fetches
+ * those - a second round trip before the map can start. Listing them in the
+ * page's head fetches both levels at once. The URLs are the manifest's, the same
+ * ones the build rewrote the entry's import specifiers to, so a preloaded module
+ * is the one the entry then imports rather than a second copy. Empty without a
+ * manifest (nothing fingerprinted exists to point at).
+ */
+export function buildMapModulePreloads(manifestAssets: Record<string, string> = {}): string[] {
+	const hrefs: string[] = [];
+	for (const [logical, hashed] of Object.entries(manifestAssets)) {
+		if (MAP_MODULE_PATTERN.test(logical)) {
+			hrefs.push(`/${hashed}`);
+		}
+	}
+	return hrefs;
+}
+
 /** One asset to prime, with the `as` type the later page requests it as. */
 export interface MapPrefetchAsset {
 	href: string;
@@ -83,10 +109,8 @@ export function buildMapPrefetchAssets(options: MapPrefetchOptions): MapPrefetch
 		}
 	}
 
-	for (const [logical, hashed] of Object.entries(manifestAssets)) {
-		if (/^javascripts\/.+\.mjs$/.test(logical)) {
-			assets.push({ href: `/${hashed}`, as: 'script' });
-		}
+	for (const href of buildMapModulePreloads(manifestAssets)) {
+		assets.push({ href, as: 'script' });
 	}
 
 	for (const [prefix, root] of Object.entries(vendorRoots)) {

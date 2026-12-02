@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { buildMapPrefetchAssets } from './map-prefetch.ts';
+import { buildMapModulePreloads, buildMapPrefetchAssets } from './map-prefetch.ts';
 
 const assetPaths = {
 	vendorInteractiveMapJs: 'vendor/interactive-map/js/index-aaaa1111.js',
@@ -159,5 +159,26 @@ describe('buildMapPrefetchAssets', () => {
 			manifestAssets: { 'javascripts/feature.mjs': assetPaths.consulteesMapJs }
 		});
 		assert.equal(assets.filter(({ href }) => href === `/${assetPaths.consulteesMapJs}`).length, 1);
+	});
+});
+
+describe('buildMapModulePreloads', () => {
+	it('lists the map module’s fingerprinted .mjs plugins as same-origin URLs', () => {
+		assert.deepStrictEqual(buildMapModulePreloads(manifestAssets), [
+			'/javascripts/feature-details-plugin-77773333.mjs',
+			'/javascripts/static-map-plugin-88884444.mjs'
+		]);
+	});
+
+	it('leaves out the entry module and every other kind of asset', () => {
+		const hrefs = buildMapModulePreloads(manifestAssets);
+		assert.equal(hrefs.includes(`/${assetPaths.consulteesMapJs}`), false);
+		assert.equal(hrefs.includes('/javascripts/sortable-table-99995555.js'), false);
+		assert.equal(hrefs.includes('/style-0000aaaa.css'), false);
+	});
+
+	it('lists nothing without a manifest, rather than pointing at files no build made', () => {
+		assert.deepStrictEqual(buildMapModulePreloads(), []);
+		assert.deepStrictEqual(buildMapModulePreloads({}), []);
 	});
 });
