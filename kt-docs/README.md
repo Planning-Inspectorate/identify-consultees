@@ -4,6 +4,7 @@ How the service works and how to work on it. Plain Markdown, so each file can be
 
 | To | Read |
 | -- | ---- |
+| Take the service on, and keep it secure, accessible and up to date | [Handover](./handover.md) |
 | Understand the service | [Overview](./overview.md) |
 | Run it locally, or fix a local problem | [Local development](./local-development.md) |
 | Change pages or journeys | [Web app](./web-app.md), then [Frontend conventions](./frontend-conventions.md) |

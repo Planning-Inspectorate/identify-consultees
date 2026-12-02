@@ -98,8 +98,13 @@ Fix it in the change that introduces or touches it where practical. If a fix is 
 record it so it can be triaged and reflected in the accessibility statement — do not silently ship
 known barriers.
 
+## Staying current
+
+Component accessibility fixes mostly arrive as GOV.UK Frontend and MoJ releases. Take them — the cadence is in [Handover: keeping it accessible](./kt-docs/handover.md#keeping-it-accessible) and [keeping the design system current](./kt-docs/handover.md#keeping-the-design-system-current). Review the accessibility statement after a significant UI change and at least once a year. A new WCAG success criterion on the Service Manual is a backlog item.
+
 ## Related documents
 
+- [Handover](./kt-docs/handover.md) — service-team guide, including accessibility and design-system upkeep
 - [AGENTS.md](./AGENTS.md) — GDS design/frontend rules, Service Standard checklist, map styling
 - [`kt-docs/frontend-conventions.md`](./kt-docs/frontend-conventions.md) — engineering checklist before merging UI changes
 - [`kt-docs/testing.md`](./kt-docs/testing.md) — test matrix including the a11y projects

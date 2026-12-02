@@ -42,6 +42,10 @@ PINS's shared Node and Nunjucks toolkit ([repo](https://github.com/Planning-Insp
 
 `nunjucks.ts` registers the package's `dist` as a template root, so templates import its macros directly. Dependabot bumps it in the `deps` group; read the changelog when the major moves.
 
+## Design system updates
+
+GOV.UK Frontend is upgraded with `npm run deps:update-govuk-frontend` ([steps](../docs/update-govuk-frontend.md)). The sortable table and the multi-select checkboxes are **ports** of MoJ components, not the `moj-frontend` package — when MoJ ships a fix, update `sortable-table.js`, `consultee-select.js` and the `.moj-multi-select__*` rules in `govuk-overrides.scss`. The cadence, and what else to watch, is in [Handover](./handover.md#keeping-the-design-system-current).
+
 ## Progressive enhancement
 
 | Situation    | What happens                                                 |
