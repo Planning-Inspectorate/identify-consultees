@@ -64,7 +64,7 @@ Maps are a known accessibility risk area — treat them with extra care:
 - The static-map fallback needs `alt` text describing the map's purpose (not "map of…" alone if the
   meaning is the features shown).
 - Legend swatches must not rely on colour alone — use the hatch patterns and labels defined in the
-  GIS Tool Styling tables in [AGENTS.md](./AGENTS.md).
+  GIS Styling tables in [`docs/maps.md`](./docs/maps.md).
 - Do not leave drawing as the only way to complete a task — provide a text alternative (for example
   searching or selecting from a list).
 
@@ -105,7 +105,8 @@ Component accessibility fixes mostly arrive as GOV.UK Frontend and MoJ releases.
 ## Related documents
 
 - [Handover](./kt-docs/handover.md) — service-team guide, including accessibility and design-system upkeep
-- [AGENTS.md](./AGENTS.md) — GDS design/frontend rules, Service Standard checklist, map styling
+- [AGENTS.md](./AGENTS.md) — GDS design/frontend rules and the Service Standard checklist
+- [`docs/maps.md`](./docs/maps.md) — GIS styling for map overlays, legends and static maps
 - [`kt-docs/frontend-conventions.md`](./kt-docs/frontend-conventions.md) — engineering checklist before merging UI changes
 - [`kt-docs/testing.md`](./kt-docs/testing.md) — test matrix including the a11y projects
 - [CONTRIBUTING.md](./CONTRIBUTING.md) — contribution workflow

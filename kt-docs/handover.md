@@ -26,7 +26,7 @@ Things that surprise a new team:
 - Alerts email the `consultees-tech` and `consultees-service-manager` action groups. The receiver list is edited in the Azure portal, not in Terraform. That list is the rota — keep it current.
 - Deploys to one environment must not overlap. Each Azure DevOps environment needs an Exclusive lock check. See [Deployment](./deployment.md#overlapping-deploys).
 - `npm start` and `npm run db-seed` **replace** the local consultee areas with the 80-area sample. Do not use them against a machine that has the full dataset.
-- Dev pages (`ENABLE_DEV_PAGES`) and the `?test-fail=` QA triggers must stay off in Prod. The removal list, for when the team is ready, is in the [root README](../README.md#dev-pages).
+- QA tools (`QA_TOOLS_ENABLED`) are on locally and on Dev and Test: `/error-test` and `?test-fail=`. Training and Prod have the flag off. How to use them is in [Error pages](./error-pages.md). The old prototype pages (`/components`, `/map-layers-demo`) are already removed.
 - The help page still has "to be confirmed" contacts and ruleset-change timescales (`apps/manage/src/app/views/help/view.njk`). Agree them with D&D and fill them in. That is on the [overview go-live list](./overview.md#before-go-live).
 
 ## Keeping it secure
@@ -135,7 +135,7 @@ Owned by the team taking this on, and already written down:
 
 - Uploading a project's shapefile, the remaining rulesets, and the CBOS subscription outside Dev and Test — [Overview: not built yet](./overview.md#not-built-yet)
 - The go-live list: visual tests in CI, map-colour sign-off, Prod database sizing, help-page contacts — [Overview: before go-live](./overview.md#before-go-live)
-- Removing the dev pages, QA fault triggers, and the hidden statement link when each is finished — [root README](../README.md#dev-pages)
+- QA tools and the hidden accessibility-statement link — [Overview: before go-live](./overview.md#before-go-live)
 - A formal accessibility audit and a published statement — [ACCESSIBILITY.md](../ACCESSIBILITY.md)
 - Real-user monitoring (Web Vitals) is deliberately not built. Raise it with the platform team rather than adding a tracker ad hoc — [Quality and monitoring](../docs/quality-and-monitoring.md)
 

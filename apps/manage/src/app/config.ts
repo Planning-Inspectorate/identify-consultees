@@ -43,10 +43,10 @@ export interface Config extends BaseConfig {
 	// reference_data_changes_enabled in their tfvars) and locally; Training and Prod are loaded by
 	// the Load and Promote reference data pipelines instead (see kt-docs/data/data-model.md)
 	referenceDataChanges: boolean;
-	// whether the QA-only test hooks answer - currently the ruleset picker's failRuleset query
-	// param, which forces the failure screen so it can be checked by hand (see
-	// kt-docs/error-pages.md). On for Dev and Test (QA_TOOLS_ENABLED, qa_tools_enabled in their
-	// tfvars) and locally; off for Training and Prod, where the param is ignored
+	// whether the QA-only test hooks answer: /error-test, ?test-fail=, and the ruleset
+	// picker's failRuleset param (see kt-docs/error-pages.md). On for Dev and Test
+	// (QA_TOOLS_ENABLED, qa_tools_enabled in their tfvars) and locally; off for Training
+	// and Prod, where the routes 404 and the parameters are ignored
 	qaTools: boolean;
 	// the hours of the day, UK time, the app imports every CBOS boundary on its own - as the admin
 	// page's button does (admin/import-from-cbos/scheduled-import.ts). From CBOS_IMPORT_HOURS

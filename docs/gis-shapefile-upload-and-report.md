@@ -76,7 +76,7 @@ After a successful upload, the GIS software zooms to the new red-line boundary.
 | Waste                  | `WS01` – Hazardous Waste Facilities                                                                                                                                                         |
 | Waste Water            | `WW01` – Waste Water Treatment Plants                                                                                                                                                       |
 
-Energy **sub-type** values align with the GIS Tool Styling energy subtype overlays documented in [`AGENTS.md`](../AGENTS.md).
+Energy **sub-type** values align with the energy subtype overlays in [`docs/maps.md`](../docs/maps.md) (the "Energy projects — by subtype" table).
 
 ## Part 4 — Generating the report
 

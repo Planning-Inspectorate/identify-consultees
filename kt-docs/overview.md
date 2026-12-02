@@ -173,7 +173,9 @@ The main journey is **database-backed**: there are no fixtures. Locally the data
 
 ## Before go-live
 
-- [x] ~~Remove the temporary dev and QA code~~ — done: the dev pages, `?test-fail=` fault triggers and hidden footer links are removed
+- [x] ~~Remove the prototype dev pages~~ — done: `/components`, `/map-layers-demo` and the consultee-area comparison routes are gone
+- [ ] Decide the go-live fate of the QA tools. `/error-test` and `?test-fail=` stay on locally and on Dev and Test (`QA_TOOLS_ENABLED`); Training and Prod already have the flag off. How to use them: [Error pages](./error-pages.md)
+- [ ] Un-hide the accessibility statement footer link after the audit (`hidden: true` in `apps/manage/src/util/config-middleware.ts`)
 - [ ] Add the visual regression tests to the PR pipeline once screens are final, with Linux baselines (see [Testing](./testing.md))
 - [ ] Get sign-off for the consultee category map colours (interim, see [Maps](./maps.md))
 - [ ] Size the Prod database for screening and load-test it (see [Screening issues](./data/screening-issues.md))
