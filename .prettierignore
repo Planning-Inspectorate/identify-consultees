@@ -7,5 +7,5 @@ README.md
 # GeoJSON data files - pretty-printing minified coordinate data serves no purpose and would
 # massively bloat file size
 *.geojson
-# Devin's per-machine config (gitignored); committed .devin/ content is still checked
+# Local Devin config, if a machine still has one. Nothing under .devin is repo guidance.
 .devin/config.local.json

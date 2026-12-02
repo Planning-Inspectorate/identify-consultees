@@ -117,7 +117,7 @@ packages/database/src/client
 
 # Azure Function
 local.settings.json
-# ECC (Everything Claude Code) — local developer checkout and .agents symlink, not committed
+# Local ECC checkout and .agents symlink. Not repo guidance.
 /.devin/ecc
 /.agents
 .coverage

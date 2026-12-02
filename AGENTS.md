@@ -6,19 +6,18 @@ This file is the single source of truth for agent instructions in this repositor
 
 Keep instructions in one place and link to them — do not repeat the same rules across files.
 
-| Location                                                                                                                  | Role                                                                                                              |
-| ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `AGENTS.md` (this file)                                                                                                   | Single source of truth for agent rules and repo conventions                                                       |
-| [`CLAUDE.md`](./CLAUDE.md), [`.github/copilot-instructions.md`](./.github/copilot-instructions.md), `.cursor/rules/*.mdc` | Thin pointers back to this file — add scoped detail here, not in the pointers                                     |
-| `.devin/skills/*/SKILL.md`                                                                                                | Task-specific skills (for example `dependency-update-check` for green-pipeline checks before dependency updates)  |
-| [`ACCESSIBILITY.md`](./ACCESSIBILITY.md)                                                                                  | Accessibility policy: WCAG 2.2 AA, testing, audit and statement duties                                            |
-| [`CONTRIBUTING.md`](./CONTRIBUTING.md)                                                                                    | Human-facing contribution workflow                                                                                |
-| [`docs/`](./docs/), [`kt-docs/`](./kt-docs/README.md)                                                                     | Procedural and onboarding detail linked from the relevant sections below                                          |
-| [`config/`](./config/README.md)                                                                                           | What the service does, not how: rulesets, map styles, nearby distances. Edit these, not code, to change behaviour |
-| [`contracts/`](./contracts/README.md)                                                                                     | JSON fixtures pinning the manage app ↔ Python function wire format; both sides' tests read them                   |
+| Location                                                                                           | Role                                                                                                              |
+| -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `AGENTS.md` (this file)                                                                            | Single source of truth for agent rules and repo conventions                                                       |
+| [`CLAUDE.md`](./CLAUDE.md), [`.github/copilot-instructions.md`](./.github/copilot-instructions.md) | Thin pointers back to this file — add scoped detail here, not in the pointers                                     |
+| [`ACCESSIBILITY.md`](./ACCESSIBILITY.md)                                                           | Accessibility policy: WCAG 2.2 AA, testing, audit and statement duties                                            |
+| [`CONTRIBUTING.md`](./CONTRIBUTING.md)                                                             | Human-facing contribution workflow                                                                                |
+| [`docs/`](./docs/), [`kt-docs/`](./kt-docs/README.md)                                              | Procedural and onboarding detail linked from the relevant sections below                                          |
+| [`config/`](./config/README.md)                                                                    | What the service does, not how: rulesets, map styles, nearby distances. Edit these, not code, to change behaviour |
+| [`contracts/`](./contracts/README.md)                                                              | JSON fixtures pinning the manage app ↔ Python function wire format; both sides' tests read them                   |
 
-When adding new guidance: put the rule here (or in a linked doc it points to), reference it from the
-pointers/skills, and do not copy the content between files.
+When adding new guidance: put the rule here (or in a linked doc it points to). The pointer files only
+link back here — do not copy the content into them.
 
 ## GitHub and pull request practices (PINS)
 
@@ -150,6 +149,7 @@ Azure jobs use PINS `node_script.yml` with `nodeVersion: 24` (see `.azure/pipeli
 - Keep the root `overrides.preact` on `^10.29.8` so that conflict resolves to Defra’s preact 10 line in the lockfile.
 - Keep `prisma` (the CLI dev-dependency) and the `@prisma/*` runtime packages on the **same major** — the `prisma` Dependabot group in `.github/dependabot.yml` exists to move them together. Do not bump the CLI alone, and do not take prerelease (`-rc`, `-next`) versions: Prisma 8 rewrites the CLI surface (`migrate dev`/`migrate deploy`, `generate`, `db seed` no longer exist), which breaks `db-migrate-dev`/`db-migrate-prod` locally and the `npm run db-migrate-prod` steps in `.azure/pipelines/pr.yml`. A major Prisma bump needs the scripts and docs updated in the same change.
 - Emergency bypass only: `SKIP_TOOLCHAIN_CHECK=1` (do not use for normal PR work).
+- Before merging a dependency change, follow [Dependency updates](#dependency-updates) and land it only when `main` and the PR's checks are green.
 
 ### Why React and Preact appear in `package.json`
 
@@ -173,6 +173,60 @@ npm -v        # 11.x (bundled with Node 24)
 npm ci
 npm run check-toolchain
 ```
+
+## Dependency updates
+
+Run this whenever you update, merge, or regenerate dependencies — Dependabot PRs, `npm install` version bumps, `package-lock.json` regeneration, or Terraform provider updates.
+
+Only land a dependency change on a **green pipeline**, so a red build after the change can be attributed to the update rather than a pre-existing failure. The mechanics of changing dependencies (Node version, `npm ci` versus `npm install`, lockfile guards, `check-toolchain`) are in the toolchain section above.
+
+### Confirm `main` is green first
+
+Check the most recent completed CI on `main` before starting:
+
+```bash
+# Azure Pipelines statuses posted back to GitHub + GitHub Actions (CodeQL)
+gh api repos/Planning-Inspectorate/identify-consultees/commits/main/check-runs \
+  --jq '.check_runs[] | "\(.name): \(.conclusion // .status)"'
+
+# Azure DevOps side (equivalent, if you have az + the azure-devops extension)
+az pipelines runs list --branch main --top 5 \
+  --query '[].{pipeline: definition.name, result: result, finished: finishTime}' -o table
+```
+
+- If `main` is **red**, stop and report it. Do not stack a dependency change on a broken baseline — either fix `main` first (via its own PR) or confirm with the user that the failures are unrelated flakes before proceeding.
+- If `main` is green, continue.
+
+### Check the dependency PR's own checks
+
+When reviewing an open Dependabot PR:
+
+```bash
+gh pr list --author 'app/dependabot' --limit 20
+gh pr checks <PR-number>
+```
+
+The Azure jobs report back as checks named `PR`, `PR (Validate Run Linting & Tests)`, `PR (Validate Python Function Lint & Tests)`, `Infrastructure PR`, plus the `CodeQL` GitHub check.
+
+- Every required check must be `SUCCESS` before merging. `NEUTRAL` or `SKIPPED` path-excluded checks (for example `Infrastructure PR` on an npm-only change) are fine.
+- If the PR is failing, reproduce it locally (`npm ci`, then the failing script) and decide whether the bump is incompatible or needs a code fix.
+- If Dependabot grouped several bumps together and one breaks, split that package out rather than reverting the whole group.
+
+### Apply the update
+
+Follow the toolchain section above. In short: the right Node and npm major, `npm ci` to reproduce CI, `npm install` only when intentionally changing versions, and `npm run check-toolchain` after any lockfile change. The lockfile guards in that section are load-bearing — verify they survived.
+
+### Verify before handing the change over
+
+- Run the same commands CI runs locally where feasible (`npm ci`, `check-types`, `lint`, tests) — see `.azure/pipelines/pr.yml` for the exact script list.
+- Push the branch, or rebase the Dependabot PR, then re-check that the PR's checks go green.
+- Report the state of `main` before the change, the checks on the PR, what was bumped, and any failures with their cause.
+
+Do not:
+
+- Merge or regenerate a dependency change while `main` CI is failing without flagging it first.
+- Re-run CI until it passes without investigating. Note genuine flakes in the PR comment.
+- Copy the toolchain rules into commit messages, PR bodies, or other files — link to the toolchain section instead.
 
 ## Building a GDS-compliant government service
 
