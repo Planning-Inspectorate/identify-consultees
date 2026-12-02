@@ -167,6 +167,10 @@ The static fallback should carry the same feature information as the interactive
 
 `sharp` gotcha in `static-map-raster.ts`: **`.composite()` replaces the input list, it does not append.** Tiles and the overlay must go into a single `.composite()` call — a second call silently drops the basemap, producing a background-only image (this exact bug shipped once because tile fetches also fail silently to an empty array, making the two failure modes indistinguishable). Tests should assert on output pixel stats, not just format signatures.
 
+## Defra component ownership
+
+`@defra/interactive-map` is Defra's component. Update it regularly for accessibility and performance fixes. Do not modify the core. Add features as plugins under `apps/manage/src/public/javascripts/`, registered from `consultees-map.js`. The plugins this service already has, and the two temporary patches that wait on an upstream fix, are in [Maps: the Defra map component](../kt-docs/maps.md#the-defra-map-component).
+
 ## Defra component integration gotchas (learned from real bugs)
 
 - **`data-*` attributes are JSON-parsed.** The `InteractiveMap` constructor runs `JSON.parse` on every `data-*` attribute it finds on the map container. Plain strings like `data-static-map-src="/static-map"` log `SyntaxError`s to the console (harmless but noisy, and confusing to diagnose). Keep `data-*` off the container — put configuration in the page's `<script type="application/json">` block (the consultee maps carry their static-map fallback as `config.fallback`) and discover containers by a class selector (`.app-consultee-map`).

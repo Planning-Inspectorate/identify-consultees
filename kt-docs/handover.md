@@ -66,7 +66,7 @@ On every UI change:
 4. Use VoiceOver when the change touches the map, an error summary, or a table with controls.
 5. Automated tools find roughly a third of real issues. The manual pass is the rest.
 
-The accessibility statement route exists (`/accessibility-statement`) but its footer link is hidden until the content has had a proper audit. After the audit, remove `hidden: true` on that footer link (see the [root README](../README.md#hidden-footer-links)). Publish the statement from the [GDS model](https://www.gov.uk/guidance/model-accessibility-statement), list known issues, and give a contact route. Review it when a significant page changes, and at least once a year.
+The accessibility statement route exists (`/accessibility-statement`) but its footer link is hidden until the content has had a proper audit. After the audit, remove `hidden: true` on that footer link (see [Overview: before go-live](./overview.md#before-go-live)). Publish the statement from the [GDS model](https://www.gov.uk/guidance/model-accessibility-statement), list known issues, and give a contact route. Review it when a significant page changes, and at least once a year.
 
 When GOV.UK Frontend or the Design System ships an accessibility fix, take the upgrade (below). That is how most component-level fixes arrive. Record a barrier you cannot fix yet so it can go in the statement. Do not ship it silently.
 
@@ -75,6 +75,10 @@ Subscribe to the [Service Manual accessibility updates](https://www.gov.uk/servi
 ## Keeping the design system current
 
 The UI is Nunjucks plus vanilla JavaScript. There is no React application. `react` and `preact` in `package.json` exist so `npm ci` can resolve peer dependencies — leave them alone ([AGENTS.md](../AGENTS.md)).
+
+### Defra interactive map
+
+Defra maintains `@defra/interactive-map`. Update it regularly so accessibility and performance fixes come in with the package. Do not modify the core component. Add behaviour as a plugin, so an upgrade does not wipe it and does not have to be re-applied inside Defra's source. The rule, the plugins this service already has, and the two temporary upstream patches are in [Maps: the Defra map component](./maps.md#the-defra-map-component).
 
 ### GOV.UK Frontend
 
