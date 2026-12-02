@@ -9,6 +9,7 @@
 {% endblock %}
 
 {% block head %}
+	{% include "views/partials/map-tile-preconnect.njk" %}
 	{{ super() }}
 	<link rel="stylesheet" href="/{{ config.vendorInteractiveMapCss }}">
 	<link rel="stylesheet" href="/{{ config.vendorDatasetsPluginCss }}">

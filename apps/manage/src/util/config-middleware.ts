@@ -1,4 +1,5 @@
 import type { Handler } from 'express';
+import { OPENFREEMAP_ORIGIN } from '../app/security/owasp-headers.ts';
 import type { AssetManifest } from './fingerprint-assets.ts';
 import { LOCALS_ASSET_BINDINGS, loadAssetManifest } from './fingerprint-assets.ts';
 import { buildMapPrefetchAssets } from './map-prefetch.ts';
@@ -61,6 +62,10 @@ export function addLocalsConfiguration(staticDir?: string): Handler {
 			// Concise document summary for assistive tech and search results (Lighthouse /
 			// content best practices). Pages can override via res.locals.metaDescription.
 			metaDescription: 'Identify organisations that must be consulted about a national infrastructure project.',
+			// where the interactive maps fetch label glyphs from - and, without an OS key, their style,
+			// sprites and tiles - the one third-party origin the CSP lets them reach. The map pages
+			// preconnect to it from their head (views/partials/map-tile-preconnect.njk)
+			mapTileOrigin: OPENFREEMAP_ORIGIN,
 			// the support links the site footer lists - generic Planning Inspectorate pages.
 			// Help and Contact are deliberately left out until their content has had a proper
 			// audit; the pages themselves stay routed. `hidden` keeps a page routed but takes

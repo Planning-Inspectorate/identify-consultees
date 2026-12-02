@@ -150,6 +150,8 @@ The default `/…/static-map` route negotiates AVIF → WebP → PNG from the re
 
 Treat static maps as **binary or markup images served by our app**, never as a reason for browsers to hit third-party tile hosts directly.
 
+The one thing a page's HTML may say about a tile host is a `<link rel="preconnect">` to the interactive map's own host (`config.mapTileOrigin`, the origin the CSP's `connect-src` already allows - see `views/partials/map-tile-preconnect.njk`). It is a connection hint, not a request for content: no tile, image or style is fetched from the host by the HTML, and static maps stay proxied and cached as above.
+
 ## Static map / tile server usage (required)
 
 OpenStreetMap tile servers and commercial static-map APIs rate-limit and block abusive clients. Agents and contributors **must**:

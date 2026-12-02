@@ -320,7 +320,7 @@ Before implementing or opening a PR that affects users or architecture:
 "Map" unqualified means the **Defra interactive map**; "static map" or "non-interactive map" means the server-rendered image. The full rules — GIS Styling tables, static-map caching and size budgets, tile-server usage, and Defra integration gotchas — live in [`docs/maps.md`](./docs/maps.md); [`docs/interactive-map.md`](./docs/interactive-map.md) explains how the project maps are built. Hard rules, abbreviated:
 
 - Never invent overlay colours, fills, or hatch patterns — use the GIS Styling tables in `docs/maps.md` and match legend/key swatches to the layer.
-- Static maps are proxied and cached by our app; never hot-link tile hosts in page HTML/CSS/JS, and never put `data-*` attributes on the map container (the Defra constructor JSON-parses them).
+- Static maps are proxied and cached by our app; never hot-link tile hosts in page HTML/CSS/JS (the one exception is the interactive map's `rel=preconnect` hint - it requests nothing; see [`docs/maps.md`](./docs/maps.md)), and never put `data-*` attributes on the map container (the Defra constructor JSON-parses them).
 
 ## Linked operational docs
 

@@ -3,6 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, describe, mock, test } from 'node:test';
+import { buildContentSecurityPolicyDirectives, OPENFREEMAP_ORIGIN } from '../app/security/owasp-headers.ts';
 import { addLocalsConfiguration } from './config-middleware.ts';
 import { ASSET_MANIFEST_FILENAME, LOCALS_ASSET_BINDINGS } from './fingerprint-assets.ts';
 
@@ -120,6 +121,15 @@ describe('config-middleware', () => {
 		await rm(manifestPath);
 		handler({} as never, res as never, () => {});
 		assert.match(String(res.locals.config?.consulteesMapJs), /^hashed-\d+$/);
+	});
+
+	test('names the map tile host, the origin the CSP lets the maps connect to', () => {
+		const { mapTileOrigin } = localsConfig();
+		assert.equal(mapTileOrigin, OPENFREEMAP_ORIGIN);
+		assert.ok(
+			buildContentSecurityPolicyDirectives({ isProduction: false }).connectSrc?.includes(mapTileOrigin as string),
+			'a preconnect to an origin the CSP blocks would warm a connection nothing can use'
+		);
 	});
 
 	test('every LOCALS_ASSET_BINDING has a logical fallback property', () => {
