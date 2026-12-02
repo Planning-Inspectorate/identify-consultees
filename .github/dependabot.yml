@@ -3,6 +3,9 @@
 # Please see the documentation for all configuration options:
 # https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
 
+# Every ecosystem has a 7-day cooldown: a release must be a week old before Dependabot proposes it,
+# so a malicious version that is quickly pulled never reaches us. Security updates ignore the cooldown.
+# Keep in step with `min-release-age=7` in .npmrc - see docs/dependency-cooldown.md.
 version: 2
 updates:
   - package-ecosystem: 'npm'

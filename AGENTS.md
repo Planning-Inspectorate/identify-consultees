@@ -148,6 +148,7 @@ Azure jobs use PINS `node_script.yml` with `nodeVersion: 24` (see `.azure/pipeli
 - `.npmrc` sets `engine-strict=true` and `legacy-peer-deps=false` (Azure default). Do not enable `legacy-peer-deps` locally — it hides the `preact` 8 vs 10 peer conflict (`accessible-autocomplete` vs `@defra/interactive-map`) that breaks Azure `npm ci`.
 - Keep the root `overrides.preact` on `^10.29.8` so that conflict resolves to Defra’s preact 10 line in the lockfile.
 - Keep `prisma` (the CLI dev-dependency) and the `@prisma/*` runtime packages on the **same major** — the `prisma` Dependabot group in `.github/dependabot.yml` exists to move them together. Do not bump the CLI alone, and do not take prerelease (`-rc`, `-next`) versions: Prisma 8 rewrites the CLI surface (`migrate dev`/`migrate deploy`, `generate`, `db seed` no longer exist), which breaks `db-migrate-dev`/`db-migrate-prod` locally and the `npm run db-migrate-prod` steps in `.azure/pipelines/pr.yml`. A major Prisma bump needs the scripts and docs updated in the same change.
+- Keep `min-release-age=7` in `.npmrc` and the `cooldown` in `.github/dependabot.yml` at the same number of days. New dependency versions must be 7 days old before they are installed or proposed — a supply-chain defence, explained in [`docs/dependency-cooldown.md`](./docs/dependency-cooldown.md). Do not remove it, lower it, or pass `--min-release-age=0` to get a routine update through; only a security fix for a published advisory may bypass it, and the PR must say which advisory.
 - Emergency bypass only: `SKIP_TOOLCHAIN_CHECK=1` (do not use for normal PR work).
 - Before merging a dependency change, follow [Dependency updates](#dependency-updates) and land it only when `main` and the PR's checks are green.
 
@@ -214,7 +215,7 @@ The Azure jobs report back as checks named `PR`, `PR (Validate Run Linting & Tes
 
 ### Apply the update
 
-Follow the toolchain section above. In short: the right Node and npm major, `npm ci` to reproduce CI, `npm install` only when intentionally changing versions, and `npm run check-toolchain` after any lockfile change. The lockfile guards in that section are load-bearing — verify they survived.
+Follow the toolchain section above. In short: the right Node and npm major, `npm ci` to reproduce CI, `npm install` only when intentionally changing versions, and `npm run check-toolchain` after any lockfile change. The lockfile guards in that section are load-bearing — verify they survived. The 7-day `min-release-age` cooldown applies to every update (see [`docs/dependency-cooldown.md`](./docs/dependency-cooldown.md)); a package younger than 7 days cannot be installed.
 
 ### Verify before handing the change over
 
