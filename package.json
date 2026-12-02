@@ -80,7 +80,7 @@
     "@types/express-session": "^1.19.0",
     "@types/jsdom": "^30.0.0",
     "@types/multer": "^2.0.0",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.10",
     "@types/nunjucks": "^3.2.6",
     "@types/supertest": "^7.2.1",
     "@typescript/native": "npm:typescript@^7.0.2",
