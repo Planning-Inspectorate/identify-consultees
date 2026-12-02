@@ -26,7 +26,7 @@ Things that surprise a new team:
 - Alerts email the `consultees-tech` and `consultees-service-manager` action groups. The receiver list is edited in the Azure portal, not in Terraform. That list is the rota — keep it current.
 - Deploys to one environment must not overlap. Each Azure DevOps environment needs an Exclusive lock check. See [Deployment](./deployment.md#overlapping-deploys).
 - `npm start` and `npm run db-seed` **replace** the local consultee areas with the 80-area sample. Do not use them against a machine that has the full dataset.
-- QA tools (`QA_TOOLS_ENABLED`) are on locally and on Dev and Test: `/error-test` and `?test-fail=`. Training and Prod have the flag off. How to use them is in [Error pages](./error-pages.md). The old prototype pages (`/components`, `/map-layers-demo`) are already removed.
+- QA tools are on locally and on Dev and Test: `/error-test` and `?test-fail=`. Training and Prod refuse them, and `QA_TOOLS_ENABLED` cannot turn them on. How to use them is in [Error pages](./error-pages.md). The old prototype pages (`/components`, `/map-layers-demo`) are already removed.
 - The help page still has "to be confirmed" contacts and ruleset-change timescales (`apps/manage/src/app/views/help/view.njk`). Agree them with D&D and fill them in. That is on the [overview go-live list](./overview.md#before-go-live).
 
 ## Keeping it secure

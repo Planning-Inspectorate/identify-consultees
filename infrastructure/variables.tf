@@ -59,7 +59,7 @@ variable "reference_data_changes_enabled" {
 }
 
 variable "qa_tools_enabled" {
-  description = "Let the QA-only test hooks answer (Dev and Test) - currently the ruleset picker's failRuleset query param, which forces the failure screen; ignored elsewhere"
+  description = "Let the QA-only test hooks answer on dev and test (the /error-test routes, test-fail and failRuleset). The app refuses them on training and prod whatever this value is"
   type        = bool
   default     = false
 }

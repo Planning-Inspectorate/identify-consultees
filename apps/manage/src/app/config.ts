@@ -44,9 +44,8 @@ export interface Config extends BaseConfig {
 	// the Load and Promote reference data pipelines instead (see docs/data/data-model.md)
 	referenceDataChanges: boolean;
 	// whether the QA-only test hooks answer: /error-test, ?test-fail=, and the ruleset
-	// picker's failRuleset param (see docs/error-pages.md). On for Dev and Test
-	// (QA_TOOLS_ENABLED, qa_tools_enabled in their tfvars) and locally; off for Training
-	// and Prod, where the routes 404 and the parameters are ignored
+	// picker's failRuleset param (see docs/error-pages.md). Dev and Test only, plus a
+	// local process. Training and Prod refuse them, and QA_TOOLS_ENABLED cannot turn them on.
 	qaTools: boolean;
 	// the hours of the day, UK time, the app imports every CBOS boundary on its own - as the admin
 	// page's button does (admin/import-from-cbos/scheduled-import.ts). From CBOS_IMPORT_HOURS
@@ -131,6 +130,29 @@ export function resetConfigCache(): void {
 	config = undefined;
 }
 
+const QA_TOOL_ENVIRONMENTS = new Set(['dev', 'test']);
+const QA_TOOLS_REFUSED_ENVIRONMENTS = new Set(['prod', 'production', 'training']);
+
+/**
+ * QA error triggers (/error-test, ?test-fail=, ?failRuleset=) answer on Dev and Test when
+ * QA_TOOLS_ENABLED=true, and on a local process. Training and Prod never answer: the deployed
+ * environment name closes them, and the flag cannot open them.
+ */
+export function qaToolsEnabled(input: {
+	nodeEnv: string | undefined;
+	environment: string | undefined;
+	flag: string | undefined;
+}): boolean {
+	const environment = input.environment?.trim().toLowerCase() ?? '';
+	if (QA_TOOLS_REFUSED_ENVIRONMENTS.has(environment)) {
+		return false;
+	}
+	if (QA_TOOL_ENVIRONMENTS.has(environment)) {
+		return input.flag === 'true';
+	}
+	return input.nodeEnv !== 'production';
+}
+
 /**
  * Load configuration from the environment
  */
@@ -160,6 +182,7 @@ export function loadConfig(): Config {
 		LOG_LEVEL,
 		PORT,
 		MANAGED_REDIS_URL,
+		ENVIRONMENT,
 		NODE_ENV,
 		PYTHON_FUNCTION_URL,
 		PYTHON_FUNCTION_API_KEY,
@@ -232,7 +255,7 @@ export function loadConfig(): Config {
 		cbosImportHours: parseImportHours(CBOS_IMPORT_HOURS),
 		cbosSubscriber: cbosSubscriberSettings(process.env),
 		referenceDataChanges: !isProduction || REFERENCE_DATA_CHANGES_ENABLED === 'true',
-		qaTools: !isProduction || QA_TOOLS_ENABLED === 'true',
+		qaTools: qaToolsEnabled({ nodeEnv: NODE_ENV, environment: ENVIRONMENT, flag: QA_TOOLS_ENABLED }),
 		auth: {
 			authority: `https://login.microsoftonline.com/${AUTH_TENANT_ID}`,
 			clientId: AUTH_CLIENT_ID || '',

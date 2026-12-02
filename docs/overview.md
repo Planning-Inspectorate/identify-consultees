@@ -174,7 +174,7 @@ The main journey is **database-backed**: there are no fixtures. Locally the data
 ## Before go-live
 
 - [x] ~~Remove the prototype dev pages~~ — done: `/components`, `/map-layers-demo` and the consultee-area comparison routes are gone
-- [ ] Decide the go-live fate of the QA tools. `/error-test` and `?test-fail=` stay on locally and on Dev and Test (`QA_TOOLS_ENABLED`); Training and Prod already have the flag off. How to use them: [Error pages](./error-pages.md)
+- [ ] Decide the go-live fate of the QA tools. `/error-test` and `?test-fail=` stay on locally and on Dev and Test. Training and Prod refuse them, and `QA_TOOLS_ENABLED` cannot turn them on. How to use them: [Error pages](./error-pages.md)
 - [ ] Un-hide the accessibility statement footer link after the audit (`hidden: true` in `apps/manage/src/util/config-middleware.ts`)
 - [ ] Add the visual regression tests to the PR pipeline once screens are final, with Linux baselines (see [Testing](./testing.md))
 - [ ] Get sign-off for the consultee category map colours (interim, see [Maps](./interactive-map.md))

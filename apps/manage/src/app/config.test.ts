@@ -3,7 +3,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, test } from 'node:test';
-import { cbosSubscriberSettings, loadConfig, parseImportHours, resetConfigCache } from './config.ts';
+import { cbosSubscriberSettings, loadConfig, parseImportHours, qaToolsEnabled, resetConfigCache } from './config.ts';
 import { loadNearbyConsultees } from './nearby-consultees.ts';
 import { loadScreeningConfig } from './screening-config.ts';
 
@@ -32,6 +32,7 @@ const managedKeys = [
 	'NODE_ENV',
 	'PORT',
 	'PYTHON_FUNCTION_URL',
+	'ENVIRONMENT',
 	'QA_TOOLS_ENABLED',
 	'REFERENCE_DATA_CHANGES_ENABLED',
 	'SESSION_SECRET',
@@ -346,17 +347,37 @@ describe('reference data changes on the admin pages', () => {
 });
 
 describe('QA test tools', () => {
-	test('are on locally, and in production only where turned on - Dev and Test', () => {
+	test('answer locally and on dev and test, and stay closed on training and prod', () => {
 		// empty strings (not delete): loadEnvFile must not restore values from a local .env
-		setBaseEnv({ QA_TOOLS_ENABLED: '' });
+		setBaseEnv({ QA_TOOLS_ENABLED: '', ENVIRONMENT: '' });
 		assert.equal(loadConfig().qaTools, true);
 
 		resetConfigCache();
-		setBaseEnv({ NODE_ENV: 'production', QA_TOOLS_ENABLED: '' });
+		setBaseEnv({ NODE_ENV: 'production', QA_TOOLS_ENABLED: 'true', ENVIRONMENT: '' });
 		assert.equal(loadConfig().qaTools, false);
 
 		resetConfigCache();
-		setBaseEnv({ NODE_ENV: 'production', QA_TOOLS_ENABLED: 'true' });
+		setBaseEnv({ NODE_ENV: 'production', ENVIRONMENT: 'test', QA_TOOLS_ENABLED: 'true' });
 		assert.equal(loadConfig().qaTools, true);
+
+		resetConfigCache();
+		setBaseEnv({ NODE_ENV: 'production', ENVIRONMENT: 'test', QA_TOOLS_ENABLED: '' });
+		assert.equal(loadConfig().qaTools, false);
+
+		resetConfigCache();
+		setBaseEnv({ NODE_ENV: 'production', ENVIRONMENT: ' Prod ', QA_TOOLS_ENABLED: 'true' });
+		assert.equal(loadConfig().qaTools, false);
+
+		resetConfigCache();
+		setBaseEnv({ NODE_ENV: 'development', ENVIRONMENT: 'training', QA_TOOLS_ENABLED: 'true' });
+		assert.equal(loadConfig().qaTools, false);
+
+		resetConfigCache();
+		setBaseEnv({ NODE_ENV: 'development', ENVIRONMENT: 'dev', QA_TOOLS_ENABLED: '' });
+		assert.equal(loadConfig().qaTools, false);
+
+		assert.equal(qaToolsEnabled({ nodeEnv: 'production', environment: 'production', flag: 'true' }), false);
+		assert.equal(qaToolsEnabled({ nodeEnv: 'production', environment: 'dev', flag: 'true' }), true);
+		assert.equal(qaToolsEnabled({ nodeEnv: undefined, environment: undefined, flag: undefined }), true);
 	});
 });
