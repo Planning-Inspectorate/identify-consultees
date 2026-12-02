@@ -22,7 +22,7 @@ Start with the [handover](./kt-docs/handover.md) if you are taking the service o
 | Change a page, the schema, or Azure | [Contributing](./CONTRIBUTING.md) |
 | Change a ruleset, the report, a distance, or map colours without code | [`config/README.md`](./config/README.md) |
 | Change a page or journey | [Web app](./kt-docs/web-app.md), then [Frontend conventions](./kt-docs/frontend-conventions.md) |
-| Work on the maps | [How the maps are built](./kt-docs/maps.md). Colours, hatches and static-map rules: [`docs/maps.md`](./docs/maps.md) |
+| Work on the maps | [How the maps are built](./kt-docs/maps.md), including [updating the Defra component without editing it](./kt-docs/maps.md#the-defra-map-component). Colours, hatches and static-map rules: [`docs/maps.md`](./docs/maps.md) |
 | Work on screening | [Screening service](./kt-docs/screening-service.md), then [Screening engine](./kt-docs/data/screening-engine.md) |
 | Work on the data | [Data model and loading](./kt-docs/data/data-model.md), [Reference data](./kt-docs/data/reference-data.md), [Screening issues](./kt-docs/data/screening-issues.md) |
 | Add or fix tests | [Testing](./kt-docs/testing.md) |

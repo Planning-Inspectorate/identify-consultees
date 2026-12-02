@@ -9,6 +9,31 @@
 
 The project boundary page and a report category page both use the partial `views/partials/consultee-map-region.njk`; the boundary page serves its own `/boundary-map` route, and a category page's static map is `/consultees/:caseId/results/static-map` with `category`, `exclude` and `include`.
 
+## The Defra map component
+
+The interactive map is [`@defra/interactive-map`](https://www.npmjs.com/package/@defra/interactive-map), maintained by Defra. This service does not own it. Take Defra's releases regularly: accessibility and performance fixes arrive in the package, and an old copy keeps those bugs. It is an alpha (`package.json` pins a `^0.0.x-alpha` range), so read the changelog on every bump. Dependabot opens the pull request with the other production npm updates.
+
+Do not edit the package, and do not copy a piece of it into this repo to change how it behaves. A local edit of `node_modules` disappears on the next install, and a copied chunk stops receiving Defra's fixes.
+
+Add behaviour as a plugin, registered from `public/javascripts/consultees-map.js`. The ones this service already has:
+
+| Plugin                            | What it adds                                                   |
+| --------------------------------- | -------------------------------------------------------------- |
+| `measure-plugin.mjs`              | Distance, path and area, drawn through Defra's own draw plugin |
+| `consultee-labels-plugin.mjs`     | Consultee names on the map                                     |
+| `feature-details-plugin.mjs`      | The "Selected on the map" panel                                |
+| `feature-row-select-plugin.mjs`   | Selection shared with the consultees table                     |
+| `feature-radio-select-plugin.mjs` | Selection shared with the boundary page's shapefile radios     |
+| `layers-key-plugin.mjs`           | The layers key                                                 |
+| `map-loading-plugin.mjs`          | The loading overlay                                            |
+| `static-map-plugin.mjs`           | The static-image fallback when the interactive map fails       |
+
+A plugin sits beside the core, so a Defra upgrade does not wipe it, and custom behaviour is not tangled through their source. When their plugin API moves, update the plugin. Do not fork the component to keep an old API.
+
+Two postinstall scripts are the exception, and they are not features. `scripts/patch-im-aria-controls.ts` repairs a dangling `aria-controls` until Defra fixes it. `scripts/patch-maplibre-sanitize.ts` applies a MapLibre security fix inside Defra's prebuilt bundle, which an npm override cannot reach. Delete a patch when the release includes the upstream fix. Do not add a patch to grow the map.
+
+To upgrade: `npm install @defra/interactive-map@<version>` on Node 24, then `npm run check-toolchain`. Smoke-test a category map and the boundary map — keyboard, labels, measure, and the static fallback — and re-read the integration gotchas in [`docs/maps.md`](../docs/maps.md), in particular the rule that vendor chunks must not be cached. The build recompresses the new vendor files; there is no separate compression step ([AGENTS.md](../AGENTS.md)).
+
 ## Building the map
 
 The results and category pages' controllers do the same steps, with helpers from `views/consultees/run-ruleset.ts` (the boundary page is simpler: `maps/boundary-map.ts` turns each stored shapefile into a dataset, no ruleset run):
@@ -61,7 +86,7 @@ Programmatic selection needs the interact plugin enabled — feature-details-plu
 
 - Each dataset needs an `idProperty` (`consulteeId`, `reference` for the project, `fileKey` for the boundary page's shapefiles). MapLibre drops string feature ids, so without it nothing can be selected and the console warns about "string native IDs".
 - Interact `layerId`s are MapLibre layer ids: `<dataset id>-<sublayer id>` (for example `consultee-areas-identified-0`), plus `-stroke` when a sublayer has both fill and outline.
-- There's no fill-opacity option; `fillOpacity` is ignored and the fill drawn solid. Put the alpha in the colour (`translucent('#55A868', 0.05)`). The map-layers demo and component examples still draw solid fills for this reason.
+- There's no fill-opacity option; `fillOpacity` is ignored and the fill drawn solid. Put the alpha in the colour (`translucent('#55A868', 0.05)`).
 - A custom `symbolSvgContent` must include `{{haloColor}}`, `{{selectedColor}}` and `{{activeColor}}`, or it isn't drawn.
 - A sublayer is drawn as points only if its style sets `symbol`.
 - The draw adapter needs `mapStyle.id` — it builds `user_fill<id>` style expressions and crashes on a style without one (`OPENFREEMAP_STYLE` and the OS `interactiveBasemap` both set an id for this reason).
