@@ -8,6 +8,10 @@ conventions and the checks to run locally.
 
 ## Issue ticket number and link
 
+## Open source
+
+- [ ] This change contains no secrets, personal data, production extracts, or unannounced policy. See [Open source](../docs/open-source.md).
+
 ## Test plan
 
 <!--

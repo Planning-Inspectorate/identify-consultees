@@ -32,6 +32,7 @@ Start with the [handover](./docs/handover.md) if you are taking the service on. 
 | Respond to an alert, rotate a secret, roll back | [Runbook](./docs/runbook.md) |
 | Meet the accessibility bar, and keep it | [ACCESSIBILITY.md](./ACCESSIBILITY.md) |
 | Report a vulnerability, or see how patching works | [SECURITY.md](./SECURITY.md) |
+| Reuse the code, or see what stays unpublished | [Open source](./docs/open-source.md) |
 | Upgrade GOV.UK Frontend, MoJ ports, or PINS core | [Updating GOV.UK Frontend](./docs/update-govuk-frontend.md) and [Handover](./docs/handover.md#keeping-the-design-system-current) |
 | See what CI checks, and what is deliberately not in CI | [Quality and monitoring](./docs/quality-and-monitoring.md) |
 | Pull a failing Azure DevOps log | [CI logs](./docs/azure-devops-ci-logs.md) |
