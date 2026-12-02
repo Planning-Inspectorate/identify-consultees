@@ -1,6 +1,10 @@
 import type { ManageService } from '#service';
 import type { CaseBoundarySummary } from '@pins/identify-consultees-database/src/geospatial/case-boundaries.ts';
-import { searchCaseBoundaries } from '@pins/identify-consultees-database/src/geospatial/case-boundaries.ts';
+import {
+	searchCaseBoundaries,
+	type SearchDirection,
+	type SearchSort
+} from '@pins/identify-consultees-database/src/geospatial/case-boundaries.ts';
 import { getRuleset } from '@pins/identify-consultees-database/src/geospatial/rulesets.ts';
 import type { AsyncRequestHandler } from '@planning-inspectorate/core/util';
 import type { Request, Response } from 'express';
@@ -19,7 +23,7 @@ import type { HomeViewModel, ProjectGeometry } from './view-model.ts';
 const PAGE_SIZE_OPTIONS = [25, 50, 100];
 const DEFAULT_PAGE_SIZE = 25;
 // the search's own fields, which Refresh cases carries back to it
-const SEARCH_FIELDS = ['q', 'pageSize', 'change', 'ruleset', 'case', 'selection'];
+const SEARCH_FIELDS = ['q', 'pageSize', 'change', 'ruleset', 'case', 'selection', 'sort', 'direction'];
 
 function firstQueryValue(value: unknown): string {
 	if (Array.isArray(value)) {
@@ -36,6 +40,14 @@ function parsePageSize(value: unknown): number {
 function parsePage(value: unknown): number {
 	const parsed = Number.parseInt(firstQueryValue(value), 10);
 	return parsed >= 1 ? parsed : 1;
+}
+
+function parseSort(value: unknown): SearchSort {
+	return firstQueryValue(value) === 'stage' ? 'stage' : 'name';
+}
+
+function parseDirection(value: unknown): SearchDirection {
+	return firstQueryValue(value) === 'descending' ? 'descending' : 'ascending';
 }
 
 function toProjectGeometry(
@@ -70,6 +82,9 @@ export function buildHomePage(service: ManageService): AsyncRequestHandler {
 		const blankSearch = req.query.q !== undefined && searchQuery.trim() === '';
 		const pageSize = parsePageSize(req.query.pageSize);
 		const page = parsePage(req.query.page);
+		const sort = parseSort(req.query.sort);
+		const direction = parseDirection(req.query.direction);
+		const hasExplicitSortParams = req.query.sort !== undefined || req.query.direction !== undefined;
 
 		// changing the check page's project: the search keeps its ruleset for the project picked, and
 		// its case and selection - the "Back to draft report" link returns to the draft unchanged
@@ -95,6 +110,7 @@ export function buildHomePage(service: ManageService): AsyncRequestHandler {
 				...(searchQuery ? { q: searchQuery } : {}),
 				pageSize: String(pageSize),
 				page: String(targetPage),
+				...(hasExplicitSortParams ? { sort, direction } : {}),
 				...(changingProject ? { change: changingProject.step, ruleset: changingProject.rulesetId } : {}),
 				...(changingProject?.caseId ? { case: changingProject.caseId } : {}),
 				...(changingProject?.selectionParam ? { selection: changingProject.selectionParam } : {})
@@ -110,7 +126,9 @@ export function buildHomePage(service: ManageService): AsyncRequestHandler {
 				const { features, total } = await searchCaseBoundaries(db, {
 					query: searchQuery,
 					limit: pageSize,
-					offset: (page - 1) * pageSize
+					offset: (page - 1) * pageSize,
+					sort,
+					direction
 				});
 				geometries = features.map((summary) => toProjectGeometry(summary, changingProject, selection));
 				resultsTotal = total;
@@ -145,6 +163,9 @@ export function buildHomePage(service: ManageService): AsyncRequestHandler {
 			resultsTo: (page - 1) * pageSize + geometries.length,
 			resultsTotal,
 			geometries,
+			sort,
+			direction,
+			hasExplicitSortParams,
 			pagination: buildPagination(page, totalPages, hrefForPage),
 			...(changingProject ? { changingProject } : {}),
 			...(req.query.refreshing === '1' ? { refreshing: true } : {}),

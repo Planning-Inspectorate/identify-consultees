@@ -1,16 +1,17 @@
 import { JSDOM } from 'jsdom';
 import assert from 'node:assert/strict';
-import { describe, test } from 'node:test';
+import { describe, mock, test } from 'node:test';
 import {
 	cellSortKey,
 	initSortableTable,
 	initSortableTables,
 	registerSortableTables,
+	serverSortUrl,
 	sortedRows
 } from './sortable-table.js';
 
-function documentWith(body = '') {
-	const dom = new JSDOM(`<!DOCTYPE html><html><body>${body}</body></html>`);
+function documentWith(body = '', options = {}) {
+	const dom = new JSDOM(`<!DOCTYPE html><html><body>${body}</body></html>`, options);
 	return dom.window.document;
 }
 
@@ -252,6 +253,66 @@ describe('sortable table enhancement', () => {
 		);
 		initSortableTable(document.querySelector('table'));
 		assert.deepEqual(rowNames(document), ['b', 'a']);
+	});
+
+	test('server-sorted tables navigate with the selected column and direction', () => {
+		const document = documentWith(
+			tableHtml({
+				rows: [
+					['Charlie', '30'],
+					['Alpha', '10']
+				]
+			}),
+			{ url: 'https://example.test/?q=wind&page=3&sort=name&direction=ascending' }
+		);
+		const table = document.querySelector('table');
+		table.dataset.sortMode = 'server';
+		const [nameHeading, stageHeading] = table.querySelectorAll('thead th');
+		nameHeading.dataset.sortKey = 'name';
+		nameHeading.setAttribute('aria-sort', 'ascending');
+		stageHeading.dataset.sortKey = 'stage';
+		let navigated;
+		initSortableTable(table, { navigate: (url) => (navigated = url) });
+
+		// The server owns row order in this mode, and a new sort starts on page one.
+		assert.deepEqual(rowNames(document), ['Charlie', 'Alpha']);
+		table.querySelectorAll('thead button')[1].click();
+		assert.equal(navigated, 'https://example.test/?q=wind&sort=stage&direction=ascending');
+		assert.equal(
+			serverSortUrl(table, table.querySelector('thead th')),
+			'https://example.test/?q=wind&sort=name&direction=descending'
+		);
+		table.querySelector('thead th').setAttribute('aria-sort', 'descending');
+		assert.equal(
+			serverSortUrl(table, table.querySelector('thead th')),
+			'https://example.test/?q=wind&sort=name&direction=ascending'
+		);
+		assert.equal(serverSortUrl(table, document.createElement('th')), undefined);
+
+		const missingKeyHeading = document.createElement('th');
+		missingKeyHeading.setAttribute('aria-sort', 'none');
+		const missingKeyButton = document.createElement('button');
+		missingKeyHeading.append(missingKeyButton);
+		table.querySelector('thead tr').append(missingKeyHeading);
+		missingKeyButton.click();
+		assert.equal(navigated, 'https://example.test/?q=wind&sort=stage&direction=ascending');
+	});
+
+	test('server-sorted tables use browser navigation by default', () => {
+		const document = documentWith(tableHtml({ rows: [['Alpha', '1']] }));
+		const table = document.querySelector('table');
+		table.dataset.sortMode = 'server';
+		const heading = table.querySelector('thead th');
+		heading.dataset.sortKey = 'name';
+		const assign = mock.fn();
+		Object.defineProperty(document, 'defaultView', {
+			value: { location: { href: 'https://example.test/?q=wind', assign } }
+		});
+
+		initSortableTable(table);
+		heading.querySelector('button').click();
+
+		assert.deepEqual(assign.mock.calls[0].arguments, ['https://example.test/?q=wind&sort=name&direction=ascending']);
 	});
 
 	test('the caption tells assistive tech the headers are sortable, once', () => {

@@ -185,6 +185,25 @@ describe('home page', () => {
 		assert.strictEqual(mockRes.render.mock.calls[0].arguments[1].geometries[0].stage, null);
 	});
 
+	it('should preserve the selected server sort in the table and pagination links', async () => {
+		const nunjucks = configureNunjucks();
+		const mockRes = { render: mock.fn((view, data) => nunjucks.render(view, data)) };
+		const rows = [{ ...newRow(), totalCount: 50n }];
+		const homePage = buildHomePage({ logger: mockLogger(), db: createMockDb(rows) });
+		await homePage({ query: { q: 'wind', pageSize: '25', sort: 'stage', direction: 'descending' } }, mockRes);
+
+		const viewModel = mockRes.render.mock.calls[0].arguments[1];
+		assert.strictEqual(viewModel.hasExplicitSortParams, true);
+		assert.strictEqual(viewModel.pagination.next.href, '/?q=wind&pageSize=25&page=2&sort=stage&direction=descending');
+
+		const html = mockRes.render.mock.calls[0].result;
+		assert.match(html, /data-module="moj-sortable-table" data-sort-mode="server"/);
+		assert.match(html, /aria-sort="none" data-sort-key="name"/);
+		assert.match(html, /aria-sort="descending" data-sort-key="stage"/);
+		assert.match(html, /name="sort" value="stage"/);
+		assert.match(html, /name="direction" value="descending"/);
+	});
+
 	it('should report the total match count from the query, not just the page length', async () => {
 		const mockRes = { render: mock.fn() };
 		const rows = [{ ...newRow(), totalCount: 42n }];
@@ -408,7 +427,9 @@ describe('refresh cases', () => {
 					change: 'project',
 					ruleset: 'england-wales',
 					case: 'case-id',
-					selection: 'compact-selection'
+					selection: 'compact-selection',
+					sort: 'stage',
+					direction: 'descending'
 				}
 			},
 			mockRes
@@ -417,7 +438,7 @@ describe('refresh cases', () => {
 		assert.strictEqual(refresh.start.mock.callCount(), 1);
 		assert.strictEqual(
 			mockRes.redirect.mock.calls[0].arguments[0],
-			'/?q=EN01&pageSize=50&change=project&ruleset=england-wales&case=case-id&selection=compact-selection&refreshing=1'
+			'/?q=EN01&pageSize=50&change=project&ruleset=england-wales&case=case-id&selection=compact-selection&sort=stage&direction=descending&refreshing=1'
 		);
 		assert.strictEqual(logger.info.mock.calls[0].arguments[1], 'Refreshing cases from CBOS');
 	});

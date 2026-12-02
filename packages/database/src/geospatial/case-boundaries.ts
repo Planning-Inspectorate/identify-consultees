@@ -388,11 +388,23 @@ export interface SearchOptions {
 	query?: string;
 	limit?: number;
 	offset?: number;
+	sort?: SearchSort;
+	direction?: SearchDirection;
 }
+
+export type SearchSort = 'name' | 'stage';
+export type SearchDirection = 'ascending' | 'descending';
 
 export interface SearchResult {
 	features: CaseBoundarySummary[];
 	total: number;
+}
+
+function searchOrder(sort: SearchSort = 'name', direction: SearchDirection = 'ascending') {
+	const orderDirection = direction === 'descending' ? 'DESC' : 'ASC';
+	return sort === 'stage'
+		? Prisma.raw(`acceptance ${orderDirection}, caseName ASC, caseReference ASC`)
+		: Prisma.raw(`caseName ${orderDirection}, caseReference ASC`);
 }
 
 /**
@@ -407,9 +419,12 @@ export interface SearchResult {
  *
  * A leading-wildcard LIKE can't use a plain index - fine while the table is small, but consider
  * a full-text index (or a proper search service) once it holds a large, real dataset.
+ *
+ * Name sorting is the default. Stage sorting uses the acceptance stage, then case name and
+ * reference as deterministic tie-breakers.
  */
 export async function searchCaseBoundaries(dbClient: PrismaClient, options: SearchOptions = {}): Promise<SearchResult> {
-	const { query, limit = 25, offset = 0 } = options;
+	const { query, limit = 25, offset = 0, sort = 'name', direction = 'ascending' } = options;
 	// what's typed is matched as it's typed - LIKE's own wildcards (% _ [) in it are escaped
 	const likePattern = query?.trim() ? `%${query.trim().replace(/[\\%_[]/g, '\\$&')}%` : '%';
 
@@ -435,7 +450,7 @@ export async function searchCaseBoundaries(dbClient: PrismaClient, options: Sear
 				SELECT caseReference FROM case_boundary
 				WHERE caseName LIKE ${likePattern} ESCAPE '\\' OR caseReference LIKE ${likePattern} ESCAPE '\\'
 			)
-			ORDER BY caseName, caseReference
+			ORDER BY ${searchOrder(sort, direction)}
 			OFFSET ${offset} ROWS FETCH NEXT ${limit} ROWS ONLY
 		`
 	);

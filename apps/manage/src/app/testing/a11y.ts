@@ -11,6 +11,7 @@ export const pageLocals = {
 		accessibleAutocompleteJs: 'assets/js/accessible-autocomplete.min.js',
 		accessibleAutocompleteCss: 'assets/css/accessible-autocomplete.min.css',
 		consulteeAutocompleteJs: 'javascripts/consultee-autocomplete.js',
+		sortableTableJs: 'javascripts/sortable-table.js',
 		vendorInteractiveMapJs: 'vendor/interactive-map/js/index.js',
 		vendorInteractiveMapCss: 'vendor/interactive-map/css/index.css',
 		vendorMaplibreProviderJs: 'vendor/maplibre-provider/js/index.js',
@@ -26,6 +27,7 @@ export const pageLocals = {
 				link: 'https://www.gov.uk/government/publications/planning-inspectorate-privacy-notices/customer-privacy-notice'
 			},
 			{ text: 'Cookies', link: '/cookies' },
+
 			{ text: 'Contact', link: '/contact' }
 		]
 	},
