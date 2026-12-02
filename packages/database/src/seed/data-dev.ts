@@ -20,22 +20,29 @@ const sampleDataDir = path.resolve(
 // is the right call.
 const SEED_BATCH_SIZE = 5;
 
-export async function seedDev(dbClient: PrismaClient) {
+type SeedIo = {
+	importConsulteeAreas: typeof importConsulteeAreas;
+	importCaseBoundaries: typeof importCaseBoundaries;
+	log: (message: string) => void;
+};
+
+export function defaultSeedIo(): SeedIo {
+	return { importConsulteeAreas, importCaseBoundaries, log: console.log };
+}
+
+export async function seedDev(dbClient: PrismaClient, io: SeedIo) {
+	const { importConsulteeAreas: loadAreas, importCaseBoundaries: loadBoundaries, log } = io;
 	const options = { batchSize: SEED_BATCH_SIZE };
 
-	const consulteeAreaCount = await importConsulteeAreas(
-		dbClient,
-		path.join(sampleDataDir, 'reference_data.geojson'),
-		options
-	);
-	console.log(`Loaded ${consulteeAreaCount} consultee areas`);
+	const consulteeAreaCount = await loadAreas(dbClient, path.join(sampleDataDir, 'reference_data.geojson'), options);
+	log(`Loaded ${consulteeAreaCount} consultee areas`);
 
-	const caseBoundaryCount = await importCaseBoundaries(
+	const caseBoundaryCount = await loadBoundaries(
 		dbClient,
 		path.join(sampleDataDir, 'sample_application_boundaries.geojson'),
 		options
 	);
-	console.log(`Loaded ${caseBoundaryCount} case boundaries`);
+	log(`Loaded ${caseBoundaryCount} case boundaries`);
 
-	console.log('dev seed complete');
+	log('dev seed complete');
 }

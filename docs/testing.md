@@ -33,7 +33,7 @@ The Playwright projects start a test server on port 8091 against the **real loca
 
 ## Coverage gate
 
-`scripts/run-frontend-coverage.mjs` holds `apps/manage/src/**` at 100% line, function and branch coverage, excluding `server.ts`, `util/build.ts` and tests. Add a branch, add a test; test through handlers and `testing/create-test-app.ts` rather than private internals.
+`apps/manage/scripts/run-frontend-coverage.mjs` holds `apps/manage/src/**`, `apps/manage/scripts/**/*.mjs` and `e2e/fixtures.ts` at 100% line, function and branch coverage, excluding tests and the Playwright specs. `npm run test:packages-coverage` does the same for `packages/database/src` (except the generated Prisma client) and `scripts/`. The Python function uses `pytest --cov --cov-branch --cov-fail-under=100`, including `conftest.py`. Add a branch, add a test; test through handlers and `testing/create-test-app.ts` rather than private internals.
 
 A local `apps/manage/.env` changes `config.ts`'s branches. If the gate passes locally but fails in CI, move it aside and run with `CI=true`.
 
