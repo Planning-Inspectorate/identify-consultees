@@ -67,6 +67,21 @@ describe('config-middleware', () => {
 		assert.ok(Array.isArray(config.footerLinks));
 	});
 
+	test('lists the map module plugins from the manifest for the map pages to preload', async () => {
+		tempDir = await mkdtemp(path.join(tmpdir(), 'config-preloads-'));
+		const manifest = sentinelManifest();
+		manifest.assets['javascripts/layers-key-plugin.mjs'] = 'javascripts/layers-key-plugin-abc12345.mjs';
+		await writeFile(path.join(tempDir, ASSET_MANIFEST_FILENAME), JSON.stringify(manifest));
+
+		const preloads = localsConfig(tempDir).mapModulePreloads as string[];
+		assert.ok(preloads.includes('/javascripts/layers-key-plugin-abc12345.mjs'));
+		assert.equal(preloads.includes(`/${manifest.assets['javascripts/consultees-map.js']}`), false);
+	});
+
+	test('preloads no module when no manifest can be read', () => {
+		assert.deepStrictEqual(localsConfig().mapModulePreloads, []);
+	});
+
 	test('a missing or malformed manifest under staticDir also falls back', async () => {
 		tempDir = await mkdtemp(path.join(tmpdir(), 'config-nomanifest-'));
 		assert.equal(localsConfig(tempDir).consulteesMapJs, 'javascripts/consultees-map.js');

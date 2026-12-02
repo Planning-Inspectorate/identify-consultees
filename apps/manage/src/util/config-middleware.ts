@@ -1,7 +1,7 @@
 import type { Handler } from 'express';
 import type { AssetManifest } from './fingerprint-assets.ts';
 import { LOCALS_ASSET_BINDINGS, loadAssetManifest } from './fingerprint-assets.ts';
-import { buildMapPrefetchAssets } from './map-prefetch.ts';
+import { buildMapModulePreloads, buildMapPrefetchAssets } from './map-prefetch.ts';
 
 /**
  * Logical asset paths used only when `.static/asset-manifest.json` cannot be
@@ -47,16 +47,19 @@ function resolveAssetPaths(staticDir: string | undefined, manifest: AssetManifes
  * filenames served always match the files the same build produced.
  * `mapPrefetchAssets` is the map bundles' idle-time prime list the homepage
  * renders as inert template links for javascripts/prefetch-map-assets.js
- * (see util/map-prefetch.ts).
+ * (see util/map-prefetch.ts). `mapModulePreloads` is the map module's plugin
+ * files, which the two map pages preload from their head.
  */
 export function addLocalsConfiguration(staticDir?: string): Handler {
 	const manifest = staticDir ? loadAssetManifest(staticDir) : null;
 	const assetPaths = resolveAssetPaths(staticDir, manifest);
 	const mapPrefetchAssets = buildMapPrefetchAssets({ assetPaths, manifestAssets: manifest?.assets });
+	const mapModulePreloads = buildMapModulePreloads(manifest?.assets);
 	return (req, res, next) => {
 		res.locals.config = {
 			...assetPaths,
 			mapPrefetchAssets,
+			mapModulePreloads,
 			headerTitle: 'Identify consultees',
 			// Concise document summary for assistive tech and search results (Lighthouse /
 			// content best practices). Pages can override via res.locals.metaDescription.

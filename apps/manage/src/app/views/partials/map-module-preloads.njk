@@ -1,0 +1,10 @@
+{#
+  Preloads the interactive map module's plugin files from the page head, so they download
+  alongside consultees-map.js instead of after it (it statically imports them, so the browser
+  can't know of them until it has fetched and parsed the entry). The hrefs are the build
+  manifest's fingerprinted URLs - the same ones the entry's imports were rewritten to - see
+  buildMapModulePreloads in util/map-prefetch.ts. Include from a map page's head block.
+#}
+{% for href in config.mapModulePreloads %}
+	<link rel="modulepreload" href="{{ href }}">
+{% endfor %}

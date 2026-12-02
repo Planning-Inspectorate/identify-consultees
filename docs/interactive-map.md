@@ -45,6 +45,10 @@ The results and category pages' controllers do the same steps, with helpers from
 
 If step 3 fails the page still renders, and its tables list every consultee, but the map shows the site alone: a run's matches carry no geometry of their own.
 
+### How the map's files load
+
+`consultees-map.js` statically imports the local plugin modules (`javascripts/*.mjs`), so a browser only learns of them after it has fetched and parsed the entry. Both map pages therefore list them as `<link rel="modulepreload">` in their head (`views/partials/map-module-preloads.njk`, fed by `buildMapModulePreloads` in `util/map-prefetch.ts` from the build manifest), so entry and plugins download together rather than one after the other. Add a plugin module and it is preloaded automatically; the e2e spec `pages.assets.e2e.spec.ts` fails if the preloaded URLs and the entry's imports ever differ (a mismatched URL is a second download, not a cache hit). The homepage separately primes the same files, and the vendor bundles, into the HTTP cache while idle.
+
 ## Layers
 
 | Layer              | Shows                                                                                                                                       | Style                                                                                                            |
