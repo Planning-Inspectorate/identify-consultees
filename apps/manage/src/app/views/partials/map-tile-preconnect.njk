@@ -1,0 +1,12 @@
+{#
+  Opens the connection to the map tile host while the page is still loading, so the map's first
+  requests to it (label glyphs always; style, sprites and tiles when there is no OS key) don't
+  each wait on a DNS lookup, TCP connect and TLS handshake first. MapLibre fetches with CORS, so
+  the hint needs `crossorigin` to warm the connection those requests will use. This is a hint
+  only - no tile, image or other content is requested from the host by the page's HTML, and the
+  static maps stay server-proxied (docs/maps.md). Place it before the stylesheet links, as early
+  in the head as possible. Include from a map page's head block.
+#}
+{% if config.mapTileOrigin %}
+	<link rel="preconnect" href="{{ config.mapTileOrigin }}" crossorigin>
+{% endif %}
