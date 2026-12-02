@@ -17,6 +17,6 @@ How the service works and how to work on it. Plain Markdown, so each file can be
 | Work on the data | [Data model and loading](./data/data-model.md), [Reference data](./data/reference-data.md), [Screening issues](./data/screening-issues.md) |
 | Change a ruleset, the report or a distance | [`config/README.md`](../config/README.md) |
 
-Also: the [root README](../README.md) (clone and run), [`AGENTS.md`](../AGENTS.md), [`CONTRIBUTING.md`](../CONTRIBUTING.md), the [Python function](../apps/function-python/README.md), and [today's manual GIS process](../docs/gis-shapefile-upload-and-report.md), which the service replaces.
+The [root README](../README.md#documentation) lists every doc, including the ones that are not knowledge transfer: accessibility, security, GIS styling ([`docs/maps.md`](../docs/maps.md)), design-system upgrades, deployment logs, and the [manual GIS process](../docs/gis-shapefile-upload-and-report.md) this service replaces. Also [`AGENTS.md`](../AGENTS.md), [`CONTRIBUTING.md`](../CONTRIBUTING.md), and the [Python function](../apps/function-python/README.md).
 
 Figures (row counts, timings) were measured in October 2026 against the full reference data: 18,258 consultee areas and 282 case boundaries.
