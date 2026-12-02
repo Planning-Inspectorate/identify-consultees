@@ -1,3 +1,4 @@
+import type { SearchDirection, SearchSort } from '@pins/identify-consultees-database/src/geospatial/case-boundaries.ts';
 import type { PaginationViewModel } from './pagination.ts';
 
 export interface HomeViewModel {
@@ -15,6 +16,12 @@ export interface HomeViewModel {
 	resultsTo: number;
 	resultsTotal: number;
 	geometries: ProjectGeometry[];
+	/** Current server-side table sort; both values are restricted by the database types. */
+	sort: SearchSort;
+	/** Current sort direction, used by the table and carried through pagination and Refresh cases. */
+	direction: SearchDirection;
+	/** Whether sort/direction query parameters were supplied, rather than defaulting silently. */
+	hasExplicitSortParams: boolean;
 	/** govukPagination model - null when all results fit on one page. */
 	pagination: PaginationViewModel | null;
 	/** govukInput's errorMessage param - present only after a blank search submit. */

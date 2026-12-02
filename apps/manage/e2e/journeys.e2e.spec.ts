@@ -27,7 +27,11 @@ function e2ePageFeatures() {
 			id: `e2e00000-0000-0000-0000-${String(i + 1).padStart(12, '0')}`,
 			type: 'Feature' as const,
 			geometry: { type: 'Point' as const, coordinates: [0, 0] },
-			properties: { caseReference: `${E2E_PAGE_PREFIX}${n}`, caseName: `E2E Page ${n}` }
+			properties: {
+				caseReference: `${E2E_PAGE_PREFIX}${n}`,
+				caseName: `E2E Page ${n}`,
+				acceptance: i % 2 === 0 ? 'Scoping' : 'Acceptance'
+			}
 		};
 	});
 }
@@ -128,6 +132,16 @@ test.describe('manage journeys', () => {
 			await page.goto(`/?q=${E2E_PAGE_PREFIX}&pageSize=25`);
 			await expect(page.getByText(`Showing 1 to 25 of ${E2E_PAGE_ROWS} results`)).toBeVisible();
 			await expect(page.getByRole('navigation', { name: 'Pagination' })).toBeVisible();
+
+			const projectsTable = page.getByRole('table', { name: 'All projects' });
+			await projectsTable.getByRole('button', { name: 'Stage', exact: true }).click();
+			await expect(page).toHaveURL(/sort=stage&direction=ascending/);
+			await expect(projectsTable.locator('th[aria-sort="ascending"]')).toContainText('Stage');
+			await expect(projectsTable.locator('tbody tr').first()).toContainText(`${E2E_PAGE_PREFIX}002`);
+
+			await projectsTable.getByRole('button', { name: 'Stage', exact: true }).click();
+			await expect(page).toHaveURL(/sort=stage&direction=descending/);
+			await expect(projectsTable.locator('tbody tr').first()).toContainText(`${E2E_PAGE_PREFIX}001`);
 
 			await page.getByRole('link', { name: 'Page 2', exact: true }).click();
 			await expect(page).toHaveURL(/page=2/);

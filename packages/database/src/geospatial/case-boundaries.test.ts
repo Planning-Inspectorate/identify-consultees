@@ -384,6 +384,92 @@ describe('case boundaries (requires a local SQL Server - see docker-compose.yml)
 		}
 	});
 
+	test('searchCaseBoundaries orders results by name or stage in either direction', async (t) => {
+		if (!dbAvailable) return skipIfDbUnavailable(t);
+
+		const sortingIds = [
+			'22222222-2222-2222-2222-222222222223',
+			'22222222-2222-2222-2222-222222222224',
+			'22222222-2222-2222-2222-222222222225'
+		];
+		const cleanupSorting = () =>
+			dbClient.$executeRaw`DELETE FROM case_boundary WHERE id IN (${Prisma.join(sortingIds)})`;
+		await cleanupSorting();
+		try {
+			await loadCaseBoundaries(dbClient, {
+				type: 'FeatureCollection',
+				features: [
+					{
+						id: sortingIds[0],
+						type: 'Feature',
+						geometry: { type: 'Point', coordinates: [0, 0] },
+						properties: {
+							caseReference: 'ZZ999991',
+							caseName: 'Sortable Alpha',
+							acceptance: 'Acceptance'
+						}
+					},
+					{
+						id: sortingIds[1],
+						type: 'Feature',
+						geometry: { type: 'Point', coordinates: [0, 0] },
+						properties: {
+							caseReference: 'ZZ999992',
+							caseName: 'Sortable Beta',
+							acceptance: 'Pre-Examination'
+						}
+					},
+					{
+						id: sortingIds[2],
+						type: 'Feature',
+						geometry: { type: 'Point', coordinates: [0, 0] },
+						properties: {
+							caseReference: 'ZZ999993',
+							caseName: 'Sortable Gamma',
+							acceptance: 'Scoping'
+						}
+					}
+				]
+			});
+
+			const byStage = await searchCaseBoundaries(dbClient, {
+				query: 'Sortable',
+				sort: 'stage',
+				direction: 'ascending'
+			});
+			assert.deepEqual(
+				byStage.features.map((feature) => [feature.caseName, feature.acceptance]),
+				[
+					['Sortable Alpha', 'Acceptance'],
+					['Sortable Beta', 'Pre-Examination'],
+					['Sortable Gamma', 'Scoping']
+				]
+			);
+
+			const byStageDescending = await searchCaseBoundaries(dbClient, {
+				query: 'Sortable',
+				sort: 'stage',
+				direction: 'descending'
+			});
+			assert.deepEqual(
+				byStageDescending.features.map((feature) => feature.caseName),
+				['Sortable Gamma', 'Sortable Beta', 'Sortable Alpha']
+			);
+
+			const byNameDescending = await searchCaseBoundaries(dbClient, {
+				query: 'Sortable',
+				sort: 'name',
+				direction: 'descending'
+			});
+			assert.deepEqual(
+				byNameDescending.features.map((feature) => feature.caseName),
+				['Sortable Gamma', 'Sortable Beta', 'Sortable Alpha']
+			);
+		} finally {
+			await cleanupSorting();
+		}
+	});
+
 	test('searchCaseBoundaries returns one result per case - its newest submission', async (t) => {
 		if (!dbAvailable) return skipIfDbUnavailable(t);
 

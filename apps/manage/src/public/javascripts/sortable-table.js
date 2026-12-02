@@ -15,18 +15,23 @@
  *   values (key or text) sort by number, anything else sorts as text. Both
  *   apply to any column added later - marking its header sortable is all a
  *   new column needs.
- * - `aria-sort="ascending"`/`"descending"` in the served markup sorts on load;
- *   `none` leaves the server's row order untouched until a header is clicked.
+ * - `aria-sort="ascending"`/`"descending"` in the served markup sorts on load for
+ *   client-side tables; `none` leaves the server's row order untouched until a
+ *   header is clicked. An opt-in `data-sort-mode="server"` table navigates to
+ *   `sort`/`direction` query parameters instead of moving its rows.
  * - A polite live region after the table announces each sort, and the caption
  *   gains "(column headers with buttons are sortable)" for assistive tech.
  *
- * Two deliberate deviations from the original, both for sort quality on these
- * tables: the text sort key is textContent, not innerHTML (the Identified
- * column's reasons are <br>-joined - markup has no place in a sort key), and
- * comparing is a cached Intl.Collator with numeric:true over keys read from
- * the DOM once per sort, rather than a localeCompare of values re-read per
- * comparison - so "Ward 2" sorts before "Ward 10" and a click costs O(n) DOM
- * reads, not O(n log n).
+ * Three deliberate deviations from the original:
+ * - the text sort key is textContent, not innerHTML (the Identified
+ *   column's reasons are <br>-joined - markup has no place in a sort key);
+ * - comparing uses a cached Intl.Collator with numeric:true over keys read
+ *   once per sort, rather than localeCompare values re-read per comparison -
+ *   "Ward 2" sorts before "Ward 10" and a click costs O(n) DOM reads, not
+ *   O(n log n);
+ * - server sort mode navigates with `sort`/`direction` query parameters
+ *   instead of reordering the current rows, so the server can sort a full,
+ *   paginated result set.
  *
  * Without this script the table reads exactly as the server rendered it.
  */
@@ -34,6 +39,7 @@
 const SORTABLE_SELECTOR = 'table[data-module~="moj-sortable-table"]';
 /** Set once a table is enhanced - a second init pass must not re-wrap or duplicate. */
 const ENHANCED_ATTRIBUTE = 'data-sortable-table-ready';
+const SERVER_SORT_MODE = 'server';
 
 const SORT_DIRECTIONS = new Set(['ascending', 'descending']);
 
@@ -154,12 +160,40 @@ function updateCaption(table) {
 }
 
 /**
+ * Build the URL for an opt-in server-sorted table. The current page is cleared because changing
+ * the order can move the selected row to a different page.
+ * @param {HTMLTableElement} table
+ * @param {HTMLTableCellElement} heading
+ * @returns {string | undefined}
+ */
+export function serverSortUrl(table, heading) {
+	const sortKey = heading.dataset.sortKey;
+	if (!sortKey) {
+		return undefined;
+	}
+
+	const url = new URL(table.ownerDocument.defaultView.location.href);
+	const currentDirection = heading.getAttribute('aria-sort');
+	const direction = SORT_DIRECTIONS.has(currentDirection)
+		? currentDirection === 'ascending'
+			? 'descending'
+			: 'ascending'
+		: 'ascending';
+
+	url.searchParams.set('sort', sortKey);
+	url.searchParams.set('direction', direction);
+	url.searchParams.delete('page');
+	return url.toString();
+}
+
+/**
  * Enhance one `data-module~="moj-sortable-table"` table: heading buttons,
  * indicators, live region and the click-to-sort wiring. A table without both
  * head and body, or one already enhanced, is left alone.
  * @param {HTMLTableElement} table
+ * @param {{ navigate?: (url: string) => void }} [options]
  */
-export function initSortableTable(table) {
+export function initSortableTable(table, options = {}) {
 	const head = table.tHead;
 	const body = table.tBodies[0];
 	if (!head || !body || table.hasAttribute(ENHANCED_ATTRIBUTE)) {
@@ -175,6 +209,8 @@ export function initSortableTable(table) {
 	updateCaption(table);
 	updateDirectionIndicators(headings);
 	const status = createStatusBox(table);
+	const serverSorted = table.dataset.sortMode === SERVER_SORT_MODE;
+	const navigate = options.navigate ?? ((url) => table.ownerDocument.defaultView.location.assign(url));
 
 	const applySort = (columnIndex, direction) => {
 		// moveBefore reorders the live rows without losing focus inside them
@@ -195,7 +231,7 @@ export function initSortableTable(table) {
 
 	// a column the markup already has ascending/descending sorts on load
 	const preSorted = headings.find((heading) => SORT_DIRECTIONS.has(heading.getAttribute('aria-sort')));
-	if (preSorted) {
+	if (preSorted && !serverSorted) {
 		applySort(preSorted.cellIndex, preSorted.getAttribute('aria-sort'));
 	}
 
@@ -208,6 +244,13 @@ export function initSortableTable(table) {
 			return;
 		}
 		const direction = heading.getAttribute('aria-sort') === 'ascending' ? 'descending' : 'ascending';
+		if (serverSorted) {
+			const url = serverSortUrl(table, heading);
+			if (url) {
+				navigate(url);
+			}
+			return;
+		}
 		applySort(heading.cellIndex, direction);
 		// the arrow svg adds whitespace text to the button - collapse it out of the announcement
 		status.textContent = `Sort by ${button.textContent.replace(/\s+/g, ' ').trim()} (${direction})`;

@@ -11,6 +11,12 @@
 {% endblock %}
 
 {% block pageContent %}
+	{% set activeSort = sort or "name" %}
+	{% set activeDirection = direction or "ascending" %}
+	{% set activeAriaSort = activeDirection %}
+	{% set nameSort = activeAriaSort if activeSort == "name" else "none" %}
+	{% set stageSort = activeAriaSort if activeSort == "stage" else "none" %}
+
 	{% if refreshing %}
 		{{ govukNotificationBanner({
 			titleText: "Important",
@@ -45,6 +51,10 @@
 		</div>
 
 		<input type="hidden" name="pageSize" value="{{ pageSize }}">
+		{% if hasExplicitSortParams %}
+			<input type="hidden" name="sort" value="{{ activeSort }}">
+			<input type="hidden" name="direction" value="{{ activeDirection }}">
+		{% endif %}
 		{% if changingProject %}
 			<input type="hidden" name="change" value="{{ changingProject.step }}">
 			<input type="hidden" name="ruleset" value="{{ changingProject.rulesetId }}">
@@ -64,6 +74,10 @@
 			<input type="hidden" name="q" value="{{ searchQuery }}">
 		{% endif %}
 		<input type="hidden" name="pageSize" value="{{ pageSize }}">
+		{% if hasExplicitSortParams %}
+			<input type="hidden" name="sort" value="{{ activeSort }}">
+			<input type="hidden" name="direction" value="{{ activeDirection }}">
+		{% endif %}
 		{% if changingProject %}
 			<input type="hidden" name="change" value="{{ changingProject.step }}">
 			<input type="hidden" name="ruleset" value="{{ changingProject.rulesetId }}">
@@ -105,9 +119,10 @@
 			caption: "All projects",
 			captionClasses: "govuk-visually-hidden",
 			firstCellIsHeader: false,
+			attributes: { "data-module": "moj-sortable-table", "data-sort-mode": "server" },
 			head: [
-				{ text: "Name" },
-				{ text: "Stage" }
+				{ text: "Name", attributes: { "aria-sort": nameSort, "data-sort-key": "name" } },
+				{ text: "Stage", attributes: { "aria-sort": stageSort, "data-sort-key": "stage" } }
 			],
 			rows: tableRows
 		}) }}
@@ -137,4 +152,5 @@
 		</template>
 		<script type="module" src="/{{ config.prefetchMapAssetsJs }}"></script>
 	{% endif %}
+	<script type="module" {% if cspNonce %}nonce={{ cspNonce }}{% endif %} src="/{{ config.sortableTableJs }}"></script>
 {% endblock %}
