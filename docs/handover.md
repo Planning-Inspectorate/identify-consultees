@@ -44,7 +44,7 @@ Patches land on `main` and release from there. Older tags are not patched. Repor
 | Docker base image                       | `apps/manage/Dockerfile` is `node:24-alpine` (major only)                                                                                         | A Dependabot PR here is a **major** Node bump. Treat it as a toolchain change, not a routine patch                                                         |
 | Header check                            | `e2e/pages.security.e2e.spec.ts`                                                                                                                  | Keep the OWASP headers asserted when middleware changes                                                                                                    |
 
-Node is pinned to **24.x**, with a security floor (`engines.node`, currently `^24.22.1`), not an exact patch. Routine Node releases need no repo change. Do not add an exact Node or npm pin. After any lockfile change, `npm run check-toolchain` must pass. Prisma's CLI and the `@prisma/*` packages move together, and not onto a `-rc` or `-next`.
+Node is pinned to **24.x**, with a security floor (`engines.node`, currently `^24.22.1`), not an exact patch. Routine Node releases need no repo change. Do not add an exact Node or npm pin. Where that pin is set, what it changes, and how to move it are in [Node.js version](./node-version.md). After any lockfile change, `npm run check-toolchain` must pass. Prisma's CLI and the `@prisma/*` packages move together, and not onto a `-rc` or `-next`.
 
 ### Secrets and data
 

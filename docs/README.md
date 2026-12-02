@@ -22,6 +22,7 @@ The pages are plain Markdown, so one can be copied to Confluence.
 | Upgrade GOV.UK Frontend | [Updating GOV.UK Frontend](./update-govuk-frontend.md) |
 | See what CI checks, and what is not in CI | [Quality and monitoring](./quality-and-monitoring.md) |
 | Pull a failing pipeline log | [CI logs](./azure-devops-ci-logs.md) |
+| Change the Node.js version the pipelines use | [Node.js version](./node-version.md) |
 | Understand Front Door and HTTP | [HTTP and Front Door](./http-and-front-door.md) |
 | Read the manual GIS process this replaces | [Shapefile upload and report](./gis-shapefile-upload-and-report.md) |
 

@@ -25,7 +25,7 @@ The function needs Azure Functions Core Tools (`npm install -g azure-functions-c
 | Docker  | Recent; SQL Server needs `GEOGRAPHY`, so not Azure SQL Edge. On Apple Silicon it runs under amd64 emulation |
 | Python  | 3.14, for the function                                                                                      |
 
-Don't regenerate `package-lock.json` under another Node or npm major. `react`, `react-dom` and `scheduler` (optional dependencies) and the `preact` override aren't a UI stack: they satisfy peer dependencies of the Prisma CLI and the Defra map so Azure's `npm ci` passes. See the toolchain section of [AGENTS.md](../AGENTS.md).
+How the pipelines stay on this major, and how to move them, is in [Node.js version](./node-version.md). Don't regenerate `package-lock.json` under another Node or npm major. `react`, `react-dom` and `scheduler` (optional dependencies) and the `preact` override aren't a UI stack: they satisfy peer dependencies of the Prisma CLI and the Defra map so Azure's `npm ci` passes. See the toolchain section of [AGENTS.md](../AGENTS.md).
 
 ## Configuration
 
