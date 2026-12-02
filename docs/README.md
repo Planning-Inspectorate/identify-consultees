@@ -23,6 +23,7 @@ The pages are plain Markdown, so one can be copied to Confluence.
 | See what CI checks, and what is not in CI | [Quality and monitoring](./quality-and-monitoring.md) |
 | Pull a failing pipeline log | [CI logs](./azure-devops-ci-logs.md) |
 | Change the Node.js version the pipelines use | [Node.js version](./node-version.md) |
+| Understand the 7-day dependency cooldown, or take an urgent security fix | [Dependency cooldown](./dependency-cooldown.md) |
 | Understand Front Door and HTTP | [HTTP and Front Door](./http-and-front-door.md) |
 | Read the manual GIS process this replaces | [Shapefile upload and report](./gis-shapefile-upload-and-report.md) |
 
