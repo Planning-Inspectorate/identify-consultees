@@ -65,7 +65,7 @@ Dependabot opens weekly pull requests for npm, Terraform, the Python function, a
 
 Contributors should:
 
-- Never commit secrets, credentials, or real personal data
+- Never commit secrets, credentials, or real personal data. What else stays unpublished is in [Open source](./docs/open-source.md)
 - Prefer least-privilege configuration and existing auth patterns in this repo
 - Follow dependency and supply-chain practices already enforced in CI and Dependabot
 

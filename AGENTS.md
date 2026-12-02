@@ -273,7 +273,7 @@ Use these points as a practical checklist for product and engineering work. Full
 9. **Secure service that protects privacy** — authz, least privilege, safe handling of personal data; see also TCoP security/privacy points.
 10. **Define success and performance data** — consider how success will be observed when adding significant journeys.
 11. **Choose the right tools and technology** — reuse existing stack and platform choices in this monorepo unless there is a clear need to change.
-12. **Make new source code open** — this repo is public; do not commit secrets, personal data, or non-disclosable material.
+12. **Make new source code open** — develop on this public repository. [Open source](./docs/open-source.md): MIT under Crown copyright; secrets, personal data, and unannounced policy stay out.
 13. **Use and contribute to open standards, common components and patterns** — Design System, shared PINS packages, open standards over one-offs.
 14. **Operate a reliable service** — health checks, logging, sensible failure modes, and supportable config.
 

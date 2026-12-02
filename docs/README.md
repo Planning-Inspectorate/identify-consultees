@@ -15,6 +15,7 @@ The pages are plain Markdown, so one can be copied to Confluence.
 | Work on the data | [Data model and loading](./data/data-model.md), [Reference data](./data/reference-data.md), [Screening issues](./data/screening-issues.md) |
 | Add or fix tests | [Testing](./testing.md) |
 | Check the error pages | [Error pages](./error-pages.md) |
+| Reuse the code, or see what stays unpublished | [Open source](./open-source.md) |
 | Deploy, or load data | [Deployment](./deployment.md) |
 | Respond to an alert, rotate a secret, roll back | [Runbook](./runbook.md) |
 | Change a ruleset, the report or a distance | [`config/README.md`](../config/README.md) |
