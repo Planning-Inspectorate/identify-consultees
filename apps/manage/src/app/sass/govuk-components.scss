@@ -1,0 +1,49 @@
+// The GOV.UK Frontend stylesheet this service ships: GOV.UK's own `index`, minus the components
+// no page uses. The build answers every `@use 'node_modules/govuk-frontend/dist/govuk/index'`
+// - ours in style.scss and govuk-overrides.scss, and core's pins-header/pins-footer/pins-colors -
+// with this file instead (govukIndexImporter in util/minify-assets.ts), so those keep their
+// imports and nothing else needs to know. Only the component list differs from GOV.UK's index:
+// the settings, tools, helpers, core, objects, utilities and overrides layers are all kept.
+
+// ADD A COMPONENT HERE when a page starts using one - a macro import, or its `govuk-<name>`
+// class written into markup or JavaScript. govuk-components.test.ts fails when a page uses one
+// that's missing, listing which. Not listed (so not shipped): accordion, breadcrumbs,
+// character-count, cookie-banner, exit-this-page, feedback, generic-header, language-navigation,
+// password-input, tabs, tag, task-list.
+
+// settings, tools and helpers - what `@use`rs of the index read their variables and functions from
+@forward 'node_modules/govuk-frontend/dist/govuk/base';
+
+@use 'node_modules/govuk-frontend/dist/govuk/core';
+@use 'node_modules/govuk-frontend/dist/govuk/objects';
+
+@use 'node_modules/govuk-frontend/dist/govuk/components/back-link';
+@use 'node_modules/govuk-frontend/dist/govuk/components/button';
+@use 'node_modules/govuk-frontend/dist/govuk/components/checkboxes';
+@use 'node_modules/govuk-frontend/dist/govuk/components/date-input';
+@use 'node_modules/govuk-frontend/dist/govuk/components/details';
+@use 'node_modules/govuk-frontend/dist/govuk/components/error-message';
+@use 'node_modules/govuk-frontend/dist/govuk/components/error-summary';
+@use 'node_modules/govuk-frontend/dist/govuk/components/fieldset';
+@use 'node_modules/govuk-frontend/dist/govuk/components/file-upload';
+@use 'node_modules/govuk-frontend/dist/govuk/components/footer';
+@use 'node_modules/govuk-frontend/dist/govuk/components/header';
+@use 'node_modules/govuk-frontend/dist/govuk/components/hint';
+@use 'node_modules/govuk-frontend/dist/govuk/components/input';
+@use 'node_modules/govuk-frontend/dist/govuk/components/inset-text';
+@use 'node_modules/govuk-frontend/dist/govuk/components/label';
+@use 'node_modules/govuk-frontend/dist/govuk/components/notification-banner';
+@use 'node_modules/govuk-frontend/dist/govuk/components/pagination';
+@use 'node_modules/govuk-frontend/dist/govuk/components/panel';
+@use 'node_modules/govuk-frontend/dist/govuk/components/phase-banner';
+@use 'node_modules/govuk-frontend/dist/govuk/components/radios';
+@use 'node_modules/govuk-frontend/dist/govuk/components/select';
+@use 'node_modules/govuk-frontend/dist/govuk/components/service-navigation';
+@use 'node_modules/govuk-frontend/dist/govuk/components/skip-link';
+@use 'node_modules/govuk-frontend/dist/govuk/components/summary-list';
+@use 'node_modules/govuk-frontend/dist/govuk/components/table';
+@use 'node_modules/govuk-frontend/dist/govuk/components/textarea';
+@use 'node_modules/govuk-frontend/dist/govuk/components/warning-text';
+
+@use 'node_modules/govuk-frontend/dist/govuk/utilities';
+@use 'node_modules/govuk-frontend/dist/govuk/overrides';

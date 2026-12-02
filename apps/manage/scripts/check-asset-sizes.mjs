@@ -26,11 +26,11 @@ if (!fs.existsSync(manifestPath)) {
 const KIB = 1024;
 const DEFAULT_BUDGET_BYTES = 40 * KIB;
 
-// current sizes: style.css 143KB, accessible-autocomplete 54KB,
+// current sizes: style.css 117KB, accessible-autocomplete 54KB,
 // interactive-map.css 52KB, govuk-frontend.min.js 46KB, interactive-map.js 45KB,
 // everything else < 30KB
 const BUDGETS = {
-	'style.css': 220 * KIB,
+	'style.css': 176 * KIB,
 	'assets/js/accessible-autocomplete.min.js': 90 * KIB,
 	'vendor/interactive-map/css/index.css': 80 * KIB,
 	'vendor/interactive-map/js/index.js': 70 * KIB,

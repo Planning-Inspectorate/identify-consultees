@@ -2,6 +2,7 @@ import * as esbuild from 'esbuild';
 import { createHash } from 'node:crypto';
 import { readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import * as sass from 'sass';
 
 /** Bump when minify tool majors change so immutable filenames retarget. */
@@ -111,6 +112,30 @@ export function minifyVendorChunkInPlace(
 }
 
 /**
+ * The URL GOV.UK Frontend's whole stylesheet is `@use`d by - written this way in style.scss
+ * and govuk-overrides.scss, and in @planning-inspectorate/core's pins-header, pins-footer and
+ * pins-colors partials, which can't be edited from here.
+ */
+export const GOVUK_INDEX_URL = 'node_modules/govuk-frontend/dist/govuk/index';
+
+/** Where the service's trimmed GOV.UK index sits, relative to the app's `src` directory. */
+export const GOVUK_COMPONENTS_SCSS = path.join('app', 'sass', 'govuk-components.scss');
+
+/**
+ * Answers every `@use` of GOV.UK Frontend's index with the service's own list of components
+ * (app/sass/govuk-components.scss), so the stylesheet leaves out the ones no page uses. It has to
+ * be an importer rather than an edit to style.scss because core's header and footer partials load
+ * the full index themselves, and a module loads once - whatever got there first is what is
+ * emitted. Any other URL falls through to the normal load paths.
+ */
+export function govukIndexImporter(srcDir: string): sass.FileImporter<'sync'> {
+	const trimmedIndex = pathToFileURL(path.join(srcDir, GOVUK_COMPONENTS_SCSS));
+	return {
+		findFileUrl: (url) => (url === GOVUK_INDEX_URL ? trimmedIndex : null)
+	};
+}
+
+/**
  * Compile app Sass expanded, hash from unminified+pipelineId, minify with
  * esbuild CSS, write `style-{hash}.css`, and remove other style*.css artifacts
  * (including core's compressed `style-*.css` from runBuild).
@@ -123,6 +148,7 @@ export async function emitFingerprintedStyleCss(options: {
 	const styleFile = path.join(options.srcDir, 'app', 'sass', 'style.scss');
 	const out = sass.compile(styleFile, {
 		loadPaths: [options.repoRoot],
+		importers: [govukIndexImporter(options.srcDir)],
 		style: 'expanded',
 		quietDeps: true
 	});

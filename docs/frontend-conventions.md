@@ -24,6 +24,8 @@ The rules are in [AGENTS.md](../AGENTS.md) (GDS section) and [ACCESSIBILITY.md](
 
 `views/layouts/main.njk` extends `govuk/template.njk` and adds the PINS header (`pinsServiceHeader` in `layouts/components/header.njk`), service navigation, the Beta phase banner, optional back link and error summary blocks, and the footer. The footer reuses the `pinsFooter` markup without `target="_blank"`, per GDS link guidance.
 
+**Using a GOV.UK component the service hasn't used before?** Add it to `apps/manage/src/app/sass/govuk-components.scss`. The stylesheet ships only the components listed there (the rest of GOV.UK Frontend's CSS is left out to keep the render-blocking `style.css` small), so a page using an unlisted one renders unstyled. `govuk-components.test.ts` fails and names the file when that happens - a macro import, or a `govuk-<component>` class written in markup or JavaScript. The build serves that list wherever something asks for GOV.UK's full `index` (`govukIndexImporter` in `util/minify-assets.ts`), including core's header and footer, so no other Sass file changes.
+
 Forms: `govukErrorSummary` at the top, `errorMessage` on each field, keep the user's input on re-render. Titles follow `Page - Service`.
 
 ## `@planning-inspectorate/core`

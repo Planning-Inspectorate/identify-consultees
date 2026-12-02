@@ -4,9 +4,13 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, describe, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import {
+	GOVUK_COMPONENTS_SCSS,
+	GOVUK_INDEX_URL,
 	MINIFY_PIPELINE_ID,
 	emitFingerprintedStyleCss,
+	govukIndexImporter,
 	hashUnminifiedForMinify,
 	minifyAssetContent,
 	minifyCss,
@@ -145,5 +149,47 @@ describe('minify-assets', () => {
 		assert.ok(css.includes('112233') || css.includes('#123'));
 		await assert.rejects(readFile(path.join(tempDir, 'style-aabbccdd.css')), { code: 'ENOENT' });
 		await assert.rejects(readFile(path.join(tempDir, 'style-aabbccdd.css.br')), { code: 'ENOENT' });
+	});
+
+	test('govukIndexImporter answers GOV.UK Frontend’s index with the service’s trimmed one, and nothing else', () => {
+		const importer = govukIndexImporter('/work/src');
+		const context = { fromImport: false };
+		const trimmed = importer.findFileUrl(GOVUK_INDEX_URL, context);
+		assert.ok(trimmed);
+		assert.equal(fileURLToPath(trimmed), path.join('/work/src', GOVUK_COMPONENTS_SCSS));
+		assert.equal(importer.findFileUrl('node_modules/govuk-frontend/dist/govuk/base', context), null);
+		assert.equal(importer.findFileUrl('node_modules/govuk-frontend/dist/govuk/components/tabs', context), null);
+		assert.equal(importer.findFileUrl('./govuk-overrides', context), null);
+	});
+
+	test('emitFingerprintedStyleCss ships the trimmed GOV.UK index to every stylesheet that asks for the full one', async () => {
+		tempDir = await mkdtemp(path.join(tmpdir(), 'minify-govuk-'));
+		const root = path.join(tempDir, 'repo');
+		const srcDir = path.join(tempDir, 'src');
+		const sassDir = path.join(srcDir, 'app', 'sass');
+		const govukDir = path.join(root, 'node_modules', 'govuk-frontend', 'dist', 'govuk');
+		await mkdir(path.join(govukDir, 'components', 'tabs'), { recursive: true });
+		await mkdir(sassDir, { recursive: true });
+		// GOV.UK's own index, which a build with no importer would emit...
+		await writeFile(path.join(govukDir, 'index.scss'), '.from-full-index { color: red; }\n');
+		// ...the service's trimmed one, which it must emit instead - once, however many ask...
+		await writeFile(path.join(sassDir, 'govuk-components.scss'), '.from-trimmed-index { color: blue; }\n');
+		// ...and a component outside the list, which stays out
+		await writeFile(path.join(govukDir, 'components', 'tabs', '_index.scss'), '.govuk-tabs { color: green; }\n');
+		await writeFile(
+			path.join(sassDir, 'partial.scss'),
+			"@use 'node_modules/govuk-frontend/dist/govuk/index' as govuk;\n.partial { color: black; }\n"
+		);
+		await writeFile(
+			path.join(sassDir, 'style.scss'),
+			"@use 'node_modules/govuk-frontend/dist/govuk/index';\n@use 'partial';\n"
+		);
+
+		const filename = await emitFingerprintedStyleCss({ staticDir: tempDir, srcDir, repoRoot: root });
+		const css = await readFile(path.join(tempDir, filename), 'utf8');
+		assert.equal(css.split('.from-trimmed-index').length - 1, 1);
+		assert.ok(css.includes('.partial'));
+		assert.equal(css.includes('.from-full-index'), false);
+		assert.equal(css.includes('.govuk-tabs'), false);
 	});
 });
