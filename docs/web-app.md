@@ -92,7 +92,7 @@ Internal tools for loading and checking an environment's data, all in `apps/mana
 
 `AUTH_DISABLED=true` locally. Otherwise `/auth` is rate limited and everything after it needs an Entra login and group membership (`authGuards`), and `/admin` its own group too (see "Admin section"). Footer pages and monitoring stay public.
 
-**msal-node 7 nonce workaround:** `@planning-inspectorate/core` 1.15.1's `acquireTokenByCode` call drops the OIDC nonce under `@azure/msal-node` ≥ 7.0.2, so unpatched every Entra sign-in fails at `/auth/redirect` (`nonceMismatch`). `scripts/patch-core-msal-nonce.ts` rewrites the installed `dist/auth/auth-service.js` to pass `nonce` on the request - at postinstall and on the image build's patch line (`apps/manage/Dockerfile`); it throws when the pattern disappears so a fixed core release fails loudly and the patch can be removed. The full analysis is in [`docs/msal-node-7-nonce.md`](../docs/msal-node-7-nonce.md).
+**msal-node 7 nonce workaround:** `@planning-inspectorate/core` 1.15.1's `acquireTokenByCode` call drops the OIDC nonce under `@azure/msal-node` ≥ 7.0.2, so unpatched every Entra sign-in fails at `/auth/redirect` (`nonceMismatch`). `scripts/patch-core-msal-nonce.ts` rewrites the installed `dist/auth/auth-service.js` to pass `nonce` on the request - at postinstall and on the image build's patch line (`apps/manage/Dockerfile`); it throws when the pattern disappears so a fixed core release fails loudly and the patch can be removed. The full analysis is in [`docs/msal-node-7-nonce.md`](./msal-node-7-nonce.md).
 
 ## Changing the case or ruleset shape
 

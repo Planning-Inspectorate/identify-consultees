@@ -1,6 +1,6 @@
 # Handover for the service team
 
-Identify consultees is an internal Planning Inspectorate service. A case officer picks a Nationally Significant Infrastructure Project, the service screens the site boundary against the areas consultees cover, and the officer reviews, edits and downloads the list. It replaces the [manual GIS process](../docs/gis-shapefile-upload-and-report.md).
+Identify consultees is an internal Planning Inspectorate service. A case officer picks a Nationally Significant Infrastructure Project, the service screens the site boundary against the areas consultees cover, and the officer reviews, edits and downloads the list. It replaces the [manual GIS process](./gis-shapefile-upload-and-report.md).
 
 This page is the map. Each section says what to do and links to the doc that has the steps. Read [Overview](./overview.md) once for how the pieces fit, then use the table.
 
@@ -78,7 +78,7 @@ The UI is Nunjucks plus vanilla JavaScript. There is no React application. `reac
 
 ### Defra interactive map
 
-Defra maintains `@defra/interactive-map`. Update it regularly so accessibility and performance fixes come in with the package. Do not modify the core component. Add behaviour as a plugin, so an upgrade does not wipe it and does not have to be re-applied inside Defra's source. The rule, the plugins this service already has, and the two temporary upstream patches are in [Maps: the Defra map component](./maps.md#the-defra-map-component).
+Defra maintains `@defra/interactive-map`. Update it regularly so accessibility and performance fixes come in with the package. Do not modify the core component. Add behaviour as a plugin, so an upgrade does not wipe it and does not have to be re-applied inside Defra's source. The rule, the plugins this service already has, and the two temporary upstream patches are in [Maps: the Defra map component](./interactive-map.md#the-defra-map-component).
 
 ### GOV.UK Frontend
 
@@ -88,7 +88,7 @@ Pinned in the root `package.json`, and forced onto the Defra map via an override
 npm run deps:update-govuk-frontend
 ```
 
-Then read the [release notes](https://github.com/alphagov/govuk-frontend/releases), smoke-test a page, and run the CI checks. The full steps are [Updating GOV.UK Frontend](../docs/update-govuk-frontend.md). Take minors as they appear. A **major** needs a pass over markup and class names, not just a green install.
+Then read the [release notes](https://github.com/alphagov/govuk-frontend/releases), smoke-test a page, and run the CI checks. The full steps are [Updating GOV.UK Frontend](./update-govuk-frontend.md). Take minors as they appear. A **major** needs a pass over markup and class names, not just a green install.
 
 Also watch the [Design System updates](https://design-system.service.gov.uk/community/design-system-updates/) and the [component backlog](https://github.com/alphagov/govuk-design-system-backlog). A pattern we have rebuilt by hand should be replaced when the Design System ships it.
 
@@ -117,17 +117,17 @@ Any restyle of a GOV.UK, MoJ, or vendor component goes in `apps/manage/src/app/s
 
 This is staff-facing, not a service on GOV.UK. The [Service Standard](https://www.gov.uk/service-manual/service-standard) and the [Technology Code of Practice](https://www.gov.uk/guidance/the-technology-code-of-practice) still apply. The points that bite a team running this service:
 
-| Point                       | What it means here                                                                                                                                                                                                                                                                           |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Understand users            | Case officers are the users. Change the journey from how they work, not from the database shape. The manual GIS process is the baseline                                                                                                                                                      |
-| Solve the whole problem     | Search, screen, review, edit, map, and download are one journey. A change that only does half of that needs a reason                                                                                                                                                                         |
-| Everyone can use it         | WCAG 2.2 AA, keyboard, and a static map when JavaScript is off. See above                                                                                                                                                                                                                    |
-| Simple and in plain English | User-facing text in the Nunjucks views and the help page. No internal jargon, no "click here"                                                                                                                                                                                                |
-| Secure, privacy by design   | Entra sign-in, least privilege, Key Vault, no secrets in git, no personal data in logs. A new field that stores personal data needs a reason and a retention story                                                                                                                           |
-| Open                        | The repo is public. Do not commit anything that cannot be published                                                                                                                                                                                                                          |
-| Use common components       | GOV.UK Frontend, then MoJ where GOV.UK has no pattern, then `@planning-inspectorate/core` for PINS chrome. Do not start a local design system                                                                                                                                                |
-| Reliable                    | Health, alerts, staging-slot deploys, a rollback pipeline. A change to the screening path should have a look at [screening issues](./data/screening-issues.md) and, when the database or the run changes, `npm run load:smoke` ([Quality and monitoring](../docs/quality-and-monitoring.md)) |
-| Iterate                     | Small pull requests, linear history, the PR body says what changed, the trade-off, and the risk. [Contributing](../CONTRIBUTING.md)                                                                                                                                                          |
+| Point                       | What it means here                                                                                                                                                                                                                                                                     |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Understand users            | Case officers are the users. Change the journey from how they work, not from the database shape. The manual GIS process is the baseline                                                                                                                                                |
+| Solve the whole problem     | Search, screen, review, edit, map, and download are one journey. A change that only does half of that needs a reason                                                                                                                                                                   |
+| Everyone can use it         | WCAG 2.2 AA, keyboard, and a static map when JavaScript is off. See above                                                                                                                                                                                                              |
+| Simple and in plain English | User-facing text in the Nunjucks views and the help page. No internal jargon, no "click here"                                                                                                                                                                                          |
+| Secure, privacy by design   | Entra sign-in, least privilege, Key Vault, no secrets in git, no personal data in logs. A new field that stores personal data needs a reason and a retention story                                                                                                                     |
+| Open                        | The repo is public. Do not commit anything that cannot be published                                                                                                                                                                                                                    |
+| Use common components       | GOV.UK Frontend, then MoJ where GOV.UK has no pattern, then `@planning-inspectorate/core` for PINS chrome. Do not start a local design system                                                                                                                                          |
+| Reliable                    | Health, alerts, staging-slot deploys, a rollback pipeline. A change to the screening path should have a look at [screening issues](./data/screening-issues.md) and, when the database or the run changes, `npm run load:smoke` ([Quality and monitoring](./quality-and-monitoring.md)) |
+| Iterate                     | Small pull requests, linear history, the PR body says what changed, the trade-off, and the risk. [Contributing](../CONTRIBUTING.md)                                                                                                                                                    |
 
 Buying a new product or a new cloud service goes through the organisation's spend controls. Prefer something this stack already has (Azure SQL, Front Door, Entra, blob storage) over a new vendor.
 
@@ -141,7 +141,7 @@ Owned by the team taking this on, and already written down:
 - The go-live list: visual tests in CI, map-colour sign-off, Prod database sizing, help-page contacts — [Overview: before go-live](./overview.md#before-go-live)
 - QA tools and the hidden accessibility-statement link — [Overview: before go-live](./overview.md#before-go-live)
 - A formal accessibility audit and a published statement — [ACCESSIBILITY.md](../ACCESSIBILITY.md)
-- Real-user monitoring (Web Vitals) is deliberately not built. Raise it with the platform team rather than adding a tracker ad hoc — [Quality and monitoring](../docs/quality-and-monitoring.md)
+- Real-user monitoring (Web Vitals) is deliberately not built. Raise it with the platform team rather than adding a tracker ad hoc — [Quality and monitoring](./quality-and-monitoring.md)
 
 ## A week in the life
 

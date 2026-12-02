@@ -12,4 +12,4 @@ The web app: server-rendered GOV.UK Frontend (Express, Nunjucks, plain JavaScrip
 | `npm run test:coverage` | The 100% line, branch and function gate for `src/**` |
 | `npm run test:e2e` | Playwright journeys, accessibility and rendering (needs the seeded database) |
 
-Routes, journeys and the report: [`kt-docs/web-app.md`](../../kt-docs/web-app.md). Tests: [`kt-docs/testing.md`](../../kt-docs/testing.md).
+Routes, journeys and the report: [`docs/web-app.md`](../../docs/web-app.md). Tests: [`docs/testing.md`](../../docs/testing.md).

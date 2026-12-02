@@ -12,7 +12,7 @@ Keep instructions in one place and link to them — do not repeat the same rules
 | [`CLAUDE.md`](./CLAUDE.md), [`.github/copilot-instructions.md`](./.github/copilot-instructions.md) | Thin pointers back to this file — add scoped detail here, not in the pointers                                     |
 | [`ACCESSIBILITY.md`](./ACCESSIBILITY.md)                                                           | Accessibility policy: WCAG 2.2 AA, testing, audit and statement duties                                            |
 | [`CONTRIBUTING.md`](./CONTRIBUTING.md)                                                             | Human-facing contribution workflow                                                                                |
-| [`docs/`](./docs/), [`kt-docs/`](./kt-docs/README.md)                                              | Procedural and onboarding detail linked from the relevant sections below                                          |
+| [`docs/`](./docs/README.md)                                                                        | How the service works, the handover, and the reference notes                                                      |
 | [`config/`](./config/README.md)                                                                    | What the service does, not how: rulesets, map styles, nearby distances. Edit these, not code, to change behaviour |
 | [`contracts/`](./contracts/README.md)                                                              | JSON fixtures pinning the manage app ↔ Python function wire format; both sides' tests read them                   |
 
@@ -317,7 +317,7 @@ Before implementing or opening a PR that affects users or architecture:
 
 ## Maps (interactive and static)
 
-"Map" unqualified means the **Defra interactive map**; "static map" or "non-interactive map" means the server-rendered image. The full rules — GIS Styling tables, static-map caching and size budgets, tile-server usage, and Defra integration gotchas — live in [`docs/maps.md`](./docs/maps.md); [`kt-docs/maps.md`](./kt-docs/maps.md) explains how the project maps are built. Hard rules, abbreviated:
+"Map" unqualified means the **Defra interactive map**; "static map" or "non-interactive map" means the server-rendered image. The full rules — GIS Styling tables, static-map caching and size budgets, tile-server usage, and Defra integration gotchas — live in [`docs/maps.md`](./docs/maps.md); [`docs/interactive-map.md`](./docs/interactive-map.md) explains how the project maps are built. Hard rules, abbreviated:
 
 - Never invent overlay colours, fills, or hatch patterns — use the GIS Styling tables in `docs/maps.md` and match legend/key swatches to the layer.
 - Static maps are proxied and cached by our app; never hot-link tile hosts in page HTML/CSS/JS, and never put `data-*` attributes on the map container (the Defra constructor JSON-parses them).
@@ -331,7 +331,7 @@ Procedural and reference material lives outside this file — linked here, not d
 - [`docs/quality-and-monitoring.md`](./docs/quality-and-monitoring.md) — the non-functional guards: CI skips policy, the ruleset load smoke, deferred mutation/visual work, live monitoring.
 - [`docs/maps.md`](./docs/maps.md) — GIS Styling tables, static-map rules, Defra component gotchas.
 - [`docs/update-govuk-frontend.md`](./docs/update-govuk-frontend.md) — `npm run deps:update-govuk-frontend` bumps the design system and rebuilds fingerprints.
-- [`kt-docs/deployment.md`](./kt-docs/deployment.md) — pipelines, overlapping-deploy locking, and schema/data operations without redeploying the app.
+- [`docs/deployment.md`](./docs/deployment.md) — pipelines, overlapping-deploy locking, and schema/data operations without redeploying the app.
 
 ## Asset fingerprinting and the local dev server
 

@@ -44,7 +44,7 @@ PINS's shared Node and Nunjucks toolkit ([repo](https://github.com/Planning-Insp
 
 ## Design system updates
 
-GOV.UK Frontend is upgraded with `npm run deps:update-govuk-frontend` ([steps](../docs/update-govuk-frontend.md)). The sortable table and the multi-select checkboxes are **ports** of MoJ components, not the `moj-frontend` package — when MoJ ships a fix, update `sortable-table.js`, `consultee-select.js` and the `.moj-multi-select__*` rules in `govuk-overrides.scss`. The cadence, and what else to watch, is in [Handover](./handover.md#keeping-the-design-system-current).
+GOV.UK Frontend is upgraded with `npm run deps:update-govuk-frontend` ([steps](./update-govuk-frontend.md)). The sortable table and the multi-select checkboxes are **ports** of MoJ components, not the `moj-frontend` package — when MoJ ships a fix, update `sortable-table.js`, `consultee-select.js` and the `.moj-multi-select__*` rules in `govuk-overrides.scss`. The cadence, and what else to watch, is in [Handover](./handover.md#keeping-the-design-system-current).
 
 ## Progressive enhancement
 

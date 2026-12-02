@@ -1,6 +1,6 @@
 # Maps
 
-"The map" means the interactive Defra Interactive Map. The "static map" is the server-rendered image shown without JavaScript or when the interactive map fails. The rules (static map caching, Defra gotchas, GIS styling) are in [`docs/maps.md`](../docs/maps.md); this page explains how the project maps are built.
+"The map" means the interactive Defra Interactive Map. The "static map" is the server-rendered image shown without JavaScript or when the interactive map fails. The rules (static map caching, Defra gotchas, GIS styling) are in [`docs/maps.md`](./maps.md); this page explains how the project maps are built.
 
 | Mode        | How                                                                                                                                                                                                                                                                                                                                           |
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -32,7 +32,7 @@ A plugin sits beside the core, so a Defra upgrade does not wipe it, and custom b
 
 Two postinstall scripts are the exception, and they are not features. `scripts/patch-im-aria-controls.ts` repairs a dangling `aria-controls` until Defra fixes it. `scripts/patch-maplibre-sanitize.ts` applies a MapLibre security fix inside Defra's prebuilt bundle, which an npm override cannot reach. Delete a patch when the release includes the upstream fix. Do not add a patch to grow the map.
 
-To upgrade: `npm install @defra/interactive-map@<version>` on Node 24, then `npm run check-toolchain`. Smoke-test a category map and the boundary map — keyboard, labels, measure, and the static fallback — and re-read the integration gotchas in [`docs/maps.md`](../docs/maps.md), in particular the rule that vendor chunks must not be cached. The build recompresses the new vendor files; there is no separate compression step ([AGENTS.md](../AGENTS.md)).
+To upgrade: `npm install @defra/interactive-map@<version>` on Node 24, then `npm run check-toolchain`. Smoke-test a category map and the boundary map — keyboard, labels, measure, and the static fallback — and re-read the integration gotchas in [`docs/maps.md`](./maps.md), in particular the rule that vendor chunks must not be cached. The build recompresses the new vendor files; there is no separate compression step ([AGENTS.md](../AGENTS.md)).
 
 ## Building the map
 

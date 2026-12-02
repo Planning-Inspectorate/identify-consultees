@@ -41,10 +41,10 @@ export interface Config extends BaseConfig {
 	// whether the admin pages can change the reference data - upload files, load them, clear a
 	// quarter - or only report what's there. On for Dev and Test (REFERENCE_DATA_CHANGES_ENABLED,
 	// reference_data_changes_enabled in their tfvars) and locally; Training and Prod are loaded by
-	// the Load and Promote reference data pipelines instead (see kt-docs/data/data-model.md)
+	// the Load and Promote reference data pipelines instead (see docs/data/data-model.md)
 	referenceDataChanges: boolean;
 	// whether the QA-only test hooks answer: /error-test, ?test-fail=, and the ruleset
-	// picker's failRuleset param (see kt-docs/error-pages.md). On for Dev and Test
+	// picker's failRuleset param (see docs/error-pages.md). On for Dev and Test
 	// (QA_TOOLS_ENABLED, qa_tools_enabled in their tfvars) and locally; off for Training
 	// and Prod, where the routes 404 and the parameters are ignored
 	qaTools: boolean;

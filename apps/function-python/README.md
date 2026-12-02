@@ -50,4 +50,4 @@ ruff check . && pytest --cov --cov-branch --cov-fail-under=100   # database test
 }
 ```
 
-How the screening works: [`kt-docs/screening-service.md`](../../kt-docs/screening-service.md) and [`kt-docs/data/screening-engine.md`](../../kt-docs/data/screening-engine.md).
+How the screening works: [`docs/screening-service.md`](../../docs/screening-service.md) and [`docs/data/screening-engine.md`](../../docs/data/screening-engine.md).

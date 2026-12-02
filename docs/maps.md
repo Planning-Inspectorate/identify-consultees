@@ -169,7 +169,7 @@ The static fallback should carry the same feature information as the interactive
 
 ## Defra component ownership
 
-`@defra/interactive-map` is Defra's component. Update it regularly for accessibility and performance fixes. Do not modify the core. Add features as plugins under `apps/manage/src/public/javascripts/`, registered from `consultees-map.js`. The plugins this service already has, and the two temporary patches that wait on an upstream fix, are in [Maps: the Defra map component](../kt-docs/maps.md#the-defra-map-component).
+`@defra/interactive-map` is Defra's component. Update it regularly for accessibility and performance fixes. Do not modify the core. Add features as plugins under `apps/manage/src/public/javascripts/`, registered from `consultees-map.js`. The plugins this service already has, and the two temporary patches that wait on an upstream fix, are in [Maps: the Defra map component](./interactive-map.md#the-defra-map-component).
 
 ## Defra component integration gotchas (learned from real bugs)
 
