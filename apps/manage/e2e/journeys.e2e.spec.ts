@@ -30,7 +30,7 @@ function e2ePageFeatures() {
 			properties: {
 				caseReference: `${E2E_PAGE_PREFIX}${n}`,
 				caseName: `E2E Page ${n}`,
-				acceptance: i % 2 === 0 ? 'Scoping' : 'Acceptance'
+				acceptance: i % 2 === 0 ? 'Pre-Examination' : 'Acceptance'
 			}
 		};
 	});

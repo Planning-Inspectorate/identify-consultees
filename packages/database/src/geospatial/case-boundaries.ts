@@ -400,11 +400,35 @@ export interface SearchResult {
 	total: number;
 }
 
+const STAGE_SORT_ORDER: string[] = [
+	'Pre-Application',
+	'Acceptance',
+	'Pre-Examination',
+	'Examination',
+	'Recommendation',
+	'Decision',
+	'Post-Decision',
+	'Withdrawn'
+];
+
+function generateCaseStatement(column: string, values: string[]) {
+	return `CASE ${column} ${values.map((value, index) => `WHEN '${value}' THEN ${index + 1}`).join(' ')} ELSE ${values.length + 1} END`;
+}
+
 function searchOrder(sort: SearchSort = 'name', direction: SearchDirection = 'ascending') {
 	const orderDirection = direction === 'descending' ? 'DESC' : 'ASC';
-	return sort === 'stage'
-		? Prisma.raw(`acceptance ${orderDirection}, caseName ASC, caseReference ASC`)
-		: Prisma.raw(`caseName ${orderDirection}, caseReference ASC`);
+
+	switch (sort) {
+		case 'stage': {
+			const stageOrder = direction === 'descending' ? [...STAGE_SORT_ORDER].reverse() : [...STAGE_SORT_ORDER];
+
+			return Prisma.raw(`${generateCaseStatement('acceptance', stageOrder)} ASC, caseName ASC, caseReference ASC`);
+		}
+		case 'name':
+			return Prisma.raw(`caseName ${orderDirection}, caseReference ASC`);
+		default:
+			throw new Error(`Unsupported sort option: ${sort}`);
+	}
 }
 
 /**
@@ -420,8 +444,8 @@ function searchOrder(sort: SearchSort = 'name', direction: SearchDirection = 'as
  * A leading-wildcard LIKE can't use a plain index - fine while the table is small, but consider
  * a full-text index (or a proper search service) once it holds a large, real dataset.
  *
- * Name sorting is the default. Stage sorting uses the acceptance stage, then case name and
- * reference as deterministic tie-breakers.
+ * Name sorting is the default. Stage sorting uses the configured order, then case name
+ * and reference as deterministic tie-breakers. Unknown stages follow the configured stages.
  */
 export async function searchCaseBoundaries(dbClient: PrismaClient, options: SearchOptions = {}): Promise<SearchResult> {
 	const { query, limit = 25, offset = 0, sort = 'name', direction = 'ascending' } = options;

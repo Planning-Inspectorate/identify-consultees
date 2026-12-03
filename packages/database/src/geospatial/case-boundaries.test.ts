@@ -390,7 +390,13 @@ describe('case boundaries (requires a local SQL Server - see docker-compose.yml)
 		const sortingIds = [
 			'22222222-2222-2222-2222-222222222223',
 			'22222222-2222-2222-2222-222222222224',
-			'22222222-2222-2222-2222-222222222225'
+			'22222222-2222-2222-2222-222222222225',
+			'22222222-2222-2222-2222-222222222226',
+			'22222222-2222-2222-2222-222222222227',
+			'22222222-2222-2222-2222-222222222228',
+			'22222222-2222-2222-2222-222222222229',
+			'22222222-2222-2222-2222-222222222230',
+			'22222222-2222-2222-2222-222222222231'
 		];
 		const cleanupSorting = () =>
 			dbClient.$executeRaw`DELETE FROM case_boundary WHERE id IN (${Prisma.join(sortingIds)})`;
@@ -404,9 +410,9 @@ describe('case boundaries (requires a local SQL Server - see docker-compose.yml)
 						type: 'Feature',
 						geometry: { type: 'Point', coordinates: [0, 0] },
 						properties: {
-							caseReference: 'ZZ999991',
-							caseName: 'Sortable Alpha',
-							acceptance: 'Acceptance'
+							caseReference: 'ZZ999993',
+							caseName: 'Sortable Gamma',
+							acceptance: 'Pre-Examination'
 						}
 					},
 					{
@@ -414,9 +420,9 @@ describe('case boundaries (requires a local SQL Server - see docker-compose.yml)
 						type: 'Feature',
 						geometry: { type: 'Point', coordinates: [0, 0] },
 						properties: {
-							caseReference: 'ZZ999992',
-							caseName: 'Sortable Beta',
-							acceptance: 'Pre-Examination'
+							caseReference: 'ZZ999991',
+							caseName: 'Sortable Alpha',
+							acceptance: 'Pre-Application'
 						}
 					},
 					{
@@ -424,9 +430,71 @@ describe('case boundaries (requires a local SQL Server - see docker-compose.yml)
 						type: 'Feature',
 						geometry: { type: 'Point', coordinates: [0, 0] },
 						properties: {
-							caseReference: 'ZZ999993',
-							caseName: 'Sortable Gamma',
-							acceptance: 'Scoping'
+							caseReference: 'ZZ999992',
+							caseName: 'Sortable Beta',
+							acceptance: 'Acceptance'
+						}
+					},
+					{
+						id: sortingIds[3],
+						type: 'Feature',
+						geometry: { type: 'Point', coordinates: [0, 0] },
+						properties: {
+							caseReference: 'ZZ999994',
+							caseName: 'Sortable Delta',
+							acceptance: 'Examination'
+						}
+					},
+
+					{
+						id: sortingIds[4],
+						type: 'Feature',
+						geometry: { type: 'Point', coordinates: [0, 0] },
+						properties: {
+							caseReference: 'ZZ999996',
+							caseName: 'Sortable Foxtrot',
+							acceptance: 'Decision'
+						}
+					},
+					{
+						id: sortingIds[5],
+						type: 'Feature',
+						geometry: { type: 'Point', coordinates: [0, 0] },
+						properties: {
+							caseReference: 'ZZ999995',
+							caseName: 'Sortable Echo',
+							acceptance: 'Recommendation'
+						}
+					},
+					{
+						id: sortingIds[6],
+						type: 'Feature',
+						geometry: { type: 'Point', coordinates: [0, 0] },
+						properties: {
+							caseReference: 'ZZ999997',
+							caseName: 'Sortable Golf',
+							acceptance: 'Post-Decision'
+						}
+					},
+					{
+						id: sortingIds[7],
+						type: 'Feature',
+						geometry: { type: 'Point', coordinates: [0, 0] },
+						properties: {
+							caseReference: 'ZZ999998',
+							caseName: 'Sortable Hotel',
+							acceptance: 'Withdrawn'
+						}
+					},
+
+					{
+						id: sortingIds[8],
+						type: 'Feature',
+						geometry: { type: 'Point', coordinates: [0, 0] },
+						properties: {
+							caseReference: 'ZZ999999',
+							caseName: 'Sortable India',
+							acceptance: 'random-unknown'
 						}
 					}
 				]
@@ -440,9 +508,15 @@ describe('case boundaries (requires a local SQL Server - see docker-compose.yml)
 			assert.deepEqual(
 				byStage.features.map((feature) => [feature.caseName, feature.acceptance]),
 				[
-					['Sortable Alpha', 'Acceptance'],
-					['Sortable Beta', 'Pre-Examination'],
-					['Sortable Gamma', 'Scoping']
+					['Sortable Alpha', 'Pre-Application'],
+					['Sortable Beta', 'Acceptance'],
+					['Sortable Gamma', 'Pre-Examination'],
+					['Sortable Delta', 'Examination'],
+					['Sortable Echo', 'Recommendation'],
+					['Sortable Foxtrot', 'Decision'],
+					['Sortable Golf', 'Post-Decision'],
+					['Sortable Hotel', 'Withdrawn'],
+					['Sortable India', 'random-unknown']
 				]
 			);
 
@@ -453,7 +527,17 @@ describe('case boundaries (requires a local SQL Server - see docker-compose.yml)
 			});
 			assert.deepEqual(
 				byStageDescending.features.map((feature) => feature.caseName),
-				['Sortable Gamma', 'Sortable Beta', 'Sortable Alpha']
+				[
+					'Sortable Hotel',
+					'Sortable Golf',
+					'Sortable Foxtrot',
+					'Sortable Echo',
+					'Sortable Delta',
+					'Sortable Gamma',
+					'Sortable Beta',
+					'Sortable Alpha',
+					'Sortable India'
+				]
 			);
 
 			const byNameDescending = await searchCaseBoundaries(dbClient, {
@@ -463,11 +547,29 @@ describe('case boundaries (requires a local SQL Server - see docker-compose.yml)
 			});
 			assert.deepEqual(
 				byNameDescending.features.map((feature) => feature.caseName),
-				['Sortable Gamma', 'Sortable Beta', 'Sortable Alpha']
+				[
+					'Sortable India',
+					'Sortable Hotel',
+					'Sortable Golf',
+					'Sortable Gamma',
+					'Sortable Foxtrot',
+					'Sortable Echo',
+					'Sortable Delta',
+					'Sortable Beta',
+					'Sortable Alpha'
+				]
 			);
 		} finally {
 			await cleanupSorting();
 		}
+	});
+
+	test('searchCaseBoundaries rejects an unsupported sort option before querying', async () => {
+		// the order clause is built before the query runs, so no database is needed
+		await assert.rejects(
+			searchCaseBoundaries({} as PrismaClient, { sort: 'bogus' as unknown as 'name' }),
+			/Unsupported sort option: bogus/
+		);
 	});
 
 	test('searchCaseBoundaries returns one result per case - its newest submission', async (t) => {
