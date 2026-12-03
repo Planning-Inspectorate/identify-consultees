@@ -1,4 +1,4 @@
-# How to add a shapefile to the GIS software and create a report
+# [Move to Confluence] How to add a shapefile to the GIS software and create a report
 
 Operational guidance for NSIP geometry workflows used by Identify Consultees.
 Agents should read this when work involves shapefile packaging, Astun GIS upload,

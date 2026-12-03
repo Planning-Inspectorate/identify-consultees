@@ -1,8 +1,10 @@
 # Documentation
 
-Everything written down about this service is in this folder. That is the directory GitHub, and a team taking the service on, look in. The [root README](../README.md#documentation) links here from the front page.
+Everything written down about this service is in this folder. That is the directory GitHub, and a team taking the service on, look in. The [root README](../README.md) covers only running the service locally and links here for everything else.
 
-The pages are plain Markdown, so one can be copied to Confluence.
+The pages are plain Markdown, so one can be copied to Confluence. Pages whose title starts with **[Move to Confluence]** are non-technical (service handover, policy, business process, open decisions). The client is moving them into their own Confluence instance, and they will be removed from this repository afterwards. Everything else stays here as technical documentation.
+
+Outside this folder: the [config guide](../config/README.md), the [manage app](../apps/manage/README.md), the [contracts](../contracts/README.md) and the [database package](../packages/database/src/README.md) each have their own README.
 
 | To | Read |
 | -- | ---- |
