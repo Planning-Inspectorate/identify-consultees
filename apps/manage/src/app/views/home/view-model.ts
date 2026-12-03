@@ -28,6 +28,11 @@ export interface HomeViewModel {
 	searchError?: { text: string };
 	/** The layout renders the summary itself - links to the search input. */
 	errorSummary?: { text: string; href: string }[];
+	/** Used primarily for displaying a refreshing-case notification banner on the page. */
+	notification?: {
+		titleText: string;
+		html: string;
+	};
 	/**
 	 * Changing the check page's project - the search's forms carry it, the ruleset it keeps and,
 	 * as hidden fields, the check page's case and selection so "Back to draft report" keeps
@@ -41,8 +46,6 @@ export interface HomeViewModel {
 		/** The draft's selection as the compact `selection` param - one hidden field however long it is. */
 		selectionParam?: string;
 	};
-	/** Refresh cases was just pressed - the page says CBOS's cases are being imported. */
-	refreshing?: true;
 	/** The search couldn't be run - the database didn't answer - so there are no results to show. */
 	searchFailed?: true;
 }

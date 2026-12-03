@@ -146,6 +146,16 @@ export function buildHomePage(service: ManageService): AsyncRequestHandler {
 			return res.redirect(hrefForPage(totalPages));
 		}
 
+		const notification =
+			req.query.refreshing === '1'
+				? {
+						titleText: 'Important',
+						html:
+							'<h3 class="govuk-notification-banner__heading">Checking for new and updated projects</h3>' +
+							'<p class="govuk-body">This can take a few minutes. Try searching for projects again later.</p>'
+					}
+				: undefined;
+
 		const viewModel: HomeViewModel = {
 			pageHeading: 'Identify consultees for a national infrastructure project',
 			// the draft report the project is being changed for - "Back to draft report" returns to
@@ -168,7 +178,7 @@ export function buildHomePage(service: ManageService): AsyncRequestHandler {
 			hasExplicitSortParams,
 			pagination: buildPagination(page, totalPages, hrefForPage),
 			...(changingProject ? { changingProject } : {}),
-			...(req.query.refreshing === '1' ? { refreshing: true } : {}),
+			...(notification ? { notification } : {}),
 			...(searchFailed ? { searchFailed: true } : {}),
 			...(blankSearch
 				? {

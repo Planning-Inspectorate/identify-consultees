@@ -17,14 +17,6 @@
 	{% set nameSort = activeAriaSort if activeSort == "name" else "none" %}
 	{% set stageSort = activeAriaSort if activeSort == "stage" else "none" %}
 
-	{% if refreshing %}
-		{{ govukNotificationBanner({
-			titleText: "Important",
-			html: '<p class="govuk-notification-banner__heading">Refreshing cases from CBOS</p>'
-				~ '<p class="govuk-body">New and changed projects will appear in a few minutes. Search again then.</p>'
-		}) }}
-	{% endif %}
-
 	<form method="get" action="/">
 		<div class="pins-inline-search">
 			{{ govukInput({
@@ -89,10 +81,10 @@
 			{% endif %}
 		{% endif %}
 		<p class="govuk-body govuk-!-margin-bottom-2">
-			Cannot find a project? Cases are imported from CBOS 5 times a day. Refresh them to get any added since.
+			Newly created projects might not appear on the projects list immediately.
 		</p>
 		{{ govukButton({
-			text: "Refresh cases",
+			text: "Check for new projects",
 			classes: "govuk-button--secondary govuk-!-margin-bottom-0",
 			preventDoubleClick: true
 		}) }}
