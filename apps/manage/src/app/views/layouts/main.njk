@@ -82,6 +82,21 @@
 				</div>
 			{% endif %}
 		{% endblock %}
+		{% block notification %}
+			{% if notification %}
+				<div class="govuk-grid-row">
+					<div class="govuk-grid-column-full">
+						{{
+						govukNotificationBanner({
+							classes: "govuk-!-margin-top-4 govuk-!-margin-bottom-6",
+							titleText: notification.titleText,
+							html: notification.html
+						})
+						}}
+					</div>
+				</div>
+			{% endif %}
+		{% endblock %}
 		{% block pageHeading %}
 			<div class="govuk-grid-row">
 				<div class="govuk-grid-column-full">

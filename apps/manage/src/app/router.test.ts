@@ -231,7 +231,7 @@ describe('manage router wiring', () => {
 		assert.equal(response.headers.location, '/?q=EN01&pageSize=25&refreshing=1');
 
 		const back = await agent.get(response.headers.location);
-		assert.match(back.text, /Refreshing cases from CBOS/);
+		assert.match(back.text, /Checking for new and updated projects/);
 	});
 
 	test('GET /consultees/:id/ruleset?ruleset= marks only the already-chosen ruleset checked', async () => {

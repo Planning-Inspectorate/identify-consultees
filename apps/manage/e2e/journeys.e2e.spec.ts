@@ -113,11 +113,11 @@ test.describe('manage journeys', () => {
 
 	test('home page refreshes cases from CBOS and comes back to the same search', async ({ page }) => {
 		await page.goto(`/?q=${SAMPLE_CASE_REFERENCE}&pageSize=50`);
-		await page.getByRole('button', { name: 'Refresh cases' }).click();
+		await page.getByRole('button', { name: 'Check for new projects' }).click();
 
 		// the import runs in the background - the page says so, and keeps the search
 		await expect(page).toHaveURL(`/?q=${SAMPLE_CASE_REFERENCE}&pageSize=50&refreshing=1`);
-		await expect(page.locator('.govuk-notification-banner')).toContainText('Refreshing cases from CBOS');
+		await expect(page.locator('.govuk-notification-banner')).toContainText('Checking for new and updated projects');
 		await expect(page.locator('#q')).toHaveValue(SAMPLE_CASE_REFERENCE);
 	});
 

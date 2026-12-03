@@ -373,8 +373,13 @@ describe('home page', () => {
 		const homePage = buildHomePage({ logger: mockLogger(), db: createMockDb() });
 		await homePage({ query: { q: 'EN01', refreshing: '1' } }, mockRes);
 
-		assert.strictEqual(mockRes.render.mock.calls[0].arguments[1].refreshing, true);
-		assert.match(mockRes.render.mock.calls[0].result, /Refreshing cases from CBOS/);
+		assert.deepStrictEqual(mockRes.render.mock.calls[0].arguments[1].notification, {
+			titleText: 'Important',
+			html:
+				'<h3 class="govuk-notification-banner__heading">Checking for new and updated projects</h3>' +
+				'<p class="govuk-body">This can take a few minutes. Try searching for projects again later.</p>'
+		});
+		assert.match(mockRes.render.mock.calls[0].result, /Checking for new and updated projects/);
 	});
 
 	it('should offer Refresh cases, carrying the search, and not say it is under way before it is pressed', async () => {
@@ -396,9 +401,9 @@ describe('home page', () => {
 
 		const html = mockRes.render.mock.calls[0].result;
 		assert.strictEqual(mockRes.render.mock.calls[0].arguments[1].refreshing, undefined);
-		assert.doesNotMatch(html, /Refreshing cases from CBOS/);
+		assert.doesNotMatch(html, /Checking for new and updated projects/);
 		const form = /<form method="post" action="\/refresh-cases"[\s\S]*?<\/form>/.exec(html)?.[0] ?? '';
-		assert.match(form, /Refresh cases/);
+		assert.match(form, /Check for new projects/);
 		assert.match(form, /name="q" value="EN01"/);
 		assert.match(form, /name="pageSize" value="25"/);
 		assert.match(form, /name="change" value="project"/);
@@ -455,6 +460,7 @@ describe('refresh cases', () => {
 	it('says the same when a refresh is already running', () => {
 		const logger = mockLogger();
 		const mockRes = { redirect: mock.fn() };
+
 		buildRefreshCases({ logger }, newRefresh(false))({ body: {} }, mockRes);
 		assert.strictEqual(mockRes.redirect.mock.calls[0].arguments[0], '/?refreshing=1');
 		assert.strictEqual(logger.info.mock.calls[0].arguments[1], 'Cases are already being refreshed');

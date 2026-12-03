@@ -24,6 +24,8 @@ The rules are in [AGENTS.md](../AGENTS.md) (GDS section) and [ACCESSIBILITY.md](
 
 `views/layouts/main.njk` extends `govuk/template.njk` and adds the PINS header (`pinsServiceHeader` in `layouts/components/header.njk`), service navigation, the Beta phase banner, optional back link and error summary blocks, and the footer. The footer reuses the `pinsFooter` markup without `target="_blank"`, per GDS link guidance.
 
+Notifications: `govukNotificationBanner` at the top of the page, above the page header.
+
 Forms: `govukErrorSummary` at the top, `errorMessage` on each field, keep the user's input on re-render. Titles follow `Page - Service`.
 
 ## `@planning-inspectorate/core`
