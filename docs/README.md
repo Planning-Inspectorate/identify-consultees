@@ -11,6 +11,7 @@ The pages are plain Markdown, so one can be copied to Confluence.
 | Run it locally | [Local development](./local-development.md) |
 | Change pages or journeys | [Web app](./web-app.md), then [Frontend conventions](./frontend-conventions.md) |
 | Work on the maps | [How the maps are built](./interactive-map.md). Colours and static-map rules: [GIS styling](./maps.md) |
+| **See how distances, buffers and borders are calculated, and what is simplified** | [**Distances, buffers and simplification**](./data/distances-and-geometry.md) |
 | Work on the screening | [Screening service](./screening-service.md), then [Screening engine](./data/screening-engine.md) |
 | Work on the data | [Data model and loading](./data/data-model.md), [Reference data](./data/reference-data.md), [Screening issues](./data/screening-issues.md) |
 | Add or fix tests | [Testing](./testing.md) |

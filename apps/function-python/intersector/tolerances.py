@@ -5,6 +5,9 @@ consultee area's simplified copy is stored in `geometrySimplified` - with thresh
 match. Matches are a superset of an exact calculation's: a consultee within a few tens of metres of
 a cut-off may be included, never missed. The service would rather consult one body too many than
 miss one.
+
+The whole picture - what is simplified, every margin, and what the maps draw instead - is in
+docs/data/distances-and-geometry.md.
 """
 
 SIMPLIFY_TOLERANCE_METRES = 10

@@ -1,6 +1,6 @@
 # Screening issues
 
-What affects which consultees screening finds, and how fast, as of October 2026. Data processing (ingest, ids, schema, the region field) is being redeveloped separately and isn't covered.
+What affects which consultees screening finds, and how fast, as of October 2026. Data processing (ingest, ids, schema, the region field) is being redeveloped separately and isn't covered. How distances are measured, and the margins these questions are about: [Distances, buffers and simplification](./distances-and-geometry.md).
 
 ## Data issues that change results
 

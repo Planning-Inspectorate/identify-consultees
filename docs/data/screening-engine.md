@@ -2,7 +2,9 @@
 
 Given a case boundary and a ruleset, the engine finds every consultee to contact. It runs in the Python function: `run_ruleset` in `apps/function-python/intersector/screening.py`, behind `POST /api/run-ruleset` (the contract is in [Screening service](../screening-service.md)).
 
-The guiding policy is **when in doubt, include**. Consulting one body too many is acceptable; missing one isn't. Distances decide matches but aren't shown to users.
+The guiding policy is **when in doubt, include**. Consulting one body too many is acceptable; missing one isn't.
+
+For one page on how distances, buffers and borders are calculated, what is simplified, and the assumptions made, see [Distances, buffers and simplification](./distances-and-geometry.md).
 
 ## Rulesets
 
