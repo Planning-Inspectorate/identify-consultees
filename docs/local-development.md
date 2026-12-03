@@ -1,6 +1,35 @@
 # Local development
 
-Start with the [README](../README.md): `nvm use`, `npm ci`, `npm start`. This page covers what it sets up, configuration, and fixing common problems.
+Start with the [README](../README.md): `nvm use`, `npm ci`, `npm start`. This page covers what it sets up, the repository layout, scripts, editors, configuration, and fixing common problems.
+
+## Repository layout
+
+| Path                   | What                                                                                                                  |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `apps/manage`          | Web app: Express, Nunjucks, GOV.UK Frontend                                                                           |
+| `apps/function-python` | Python Azure Function: runs the screening, and reads CBOS                                                             |
+| `packages/database`    | Prisma schema, migrations, geospatial SQL, rulesets, data import                                                      |
+| `config`               | **What the service does**: rulesets, report, map and distance settings. See [`config/README.md`](../config/README.md) |
+| `infrastructure`       | Terraform for Azure                                                                                                   |
+| `docs`                 | How the service works and how to keep it. Start at [`docs/README.md`](./README.md)                                    |
+
+## Scripts
+
+| Script                                                                         | What                                                                                                                 |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `npm start`                                                                    | Everything in [What `npm start` runs](#what-npm-start-runs)                                                          |
+| `npm run db-migrate-prod`                                                      | Apply migrations. To write one, see [`packages/database/src/README.md`](../packages/database/src/README.md)          |
+| `npm run db-seed`                                                              | Load the sample data (replaces the consultee areas in use)                                                           |
+| `npm run db-import -- --type=<consultee-areas\|case-boundaries> --file=<path>` | Import a GeoJSON file                                                                                                |
+| `npm run db-import-from-blob -- --type=<...> --blob=<name>`                    | Import a GeoJSON blob from the app's storage                                                                         |
+| `npm run check-config`                                                         | Check the files in `config/` in about a second, naming anything wrong. See [`config/README.md`](../config/README.md) |
+| `npm run lint`, `npm run check-types`, `npm run format-prettier-check`         | Static checks                                                                                                        |
+| `npm test`                                                                     | Unit tests, the 100% coverage gate and Playwright (needs the seeded database)                                        |
+| `npm run playwright:install`                                                   | Install the Playwright browsers, once                                                                                |
+
+## Editors
+
+`npm run check-types` uses [`tsconfig.check.json`](../tsconfig.check.json) (stricter, TypeScript 7). The root [`tsconfig.json`](../tsconfig.json) stays compatible with the editor's TypeScript service: in VS Code or Cursor, choose **Use Workspace Version** if asked. WebStorm run configurations are included; set the Node interpreter under Settings > Languages and Frameworks > Node.js.
 
 ## What `npm start` runs
 

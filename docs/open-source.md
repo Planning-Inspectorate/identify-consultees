@@ -1,4 +1,4 @@
-# Open source
+# [Move to Confluence] Open source
 
 This repository is the public source of Identify consultees, and development continues here. The [Service Manual guidance on making source code open and reusable](https://www.gov.uk/service-manual/technology/making-source-code-open-and-reusable) is the standard this page follows.
 
