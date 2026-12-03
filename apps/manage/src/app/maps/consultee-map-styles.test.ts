@@ -34,20 +34,32 @@ describe('consultee map styles', () => {
 	});
 
 	for (const [problem, text, message] of [
+		['consulteeCategoryStyles that is empty', { ...VALID, consulteeCategoryStyles: [] }, /at least one style/],
 		[
 			'consulteeCategoryStyles that is not an array',
 			{ ...VALID, consulteeCategoryStyles: 'red' },
 			/at least one style/
 		],
+		['manuallyAddedCategoryStyles that is empty', { ...VALID, manuallyAddedCategoryStyles: [] }, /at least one style/],
 		[
 			'manuallyAddedCategoryStyles that is not an array',
 			{ ...VALID, manuallyAddedCategoryStyles: 'red' },
 			/at least one style/
 		],
 		[
+			'a style whose colour is not a string',
+			{ ...VALID, projectSite: { colour: 123, description: 'red' } },
+			/must be a 6-digit hex colour string/
+		],
+		[
 			'manuallyAddedCategoryStyles that is not a style',
 			{ ...VALID, manuallyAddedCategoryStyles: ['red'] },
 			/must be a style/
+		],
+		[
+			'a style whose description is blank',
+			{ ...VALID, projectSite: { colour: '#ff0000', description: '   ' } },
+			/must describe the style in words/
 		],
 		[
 			"authorityRoles that doesn't contain host or bordering",
@@ -166,6 +178,21 @@ describe('assignCategoryColours', () => {
 		);
 		assert.strictEqual(
 			colourFor(new Map(), 'Police and crime commissioners', undefined, false),
+			CONSULTEE_MAP_STYLES.consulteeCategoryStyles[0].colour
+		);
+	});
+
+	it('uses the manually added colour, with a first-colour fallback for unknown categories', () => {
+		const colours = assignCategoryColours([
+			'Police and crime commissioners',
+			'Hospitals operated by NHS trusts and NHS foundation trusts (England)'
+		]);
+		assert.strictEqual(
+			colourFor(colours, 'Police and crime commissioners', undefined, true),
+			CONSULTEE_MAP_STYLES.manuallyAddedCategoryStyles[1].colour
+		);
+		assert.strictEqual(
+			colourFor(new Map(), 'Police and crime commissioners', undefined, true),
 			CONSULTEE_MAP_STYLES.consulteeCategoryStyles[0].colour
 		);
 	});
