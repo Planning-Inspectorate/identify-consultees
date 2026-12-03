@@ -438,6 +438,7 @@ export function initConsulteeMap(mapId) {
 			zoom: interactiveZoom(config.zoom),
 			containerHeight: `${config.height ?? 516}px`,
 			mapLabel: config.mapLabel,
+			enableFullscreen: true,
 			plugins: [
 				datasetsPlugin,
 				layersKeyPlugin,

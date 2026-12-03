@@ -15,7 +15,9 @@ The interactive map is [`@defra/interactive-map`](https://www.npmjs.com/package/
 
 Do not edit the package, and do not copy a piece of it into this repo to change how it behaves. A local edit of `node_modules` disappears on the next install, and a copied chunk stops receiving Defra's fixes.
 
-Add behaviour as a plugin, registered from `public/javascripts/consultees-map.js`. The ones this service already has:
+Some behaviour is used out-of-the-box, the map defaults to inline but `enableFullscreen: true` is added, providing a toggle button to switch the map to fullscreen.
+
+Add more behaviour as a plugin, registered from `public/javascripts/consultees-map.js`. The ones this service already has:
 
 | Plugin                            | What it adds                                                   |
 | --------------------------------- | -------------------------------------------------------------- |

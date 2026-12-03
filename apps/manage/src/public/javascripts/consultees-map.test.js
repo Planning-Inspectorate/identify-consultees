@@ -522,6 +522,8 @@ describe('consultees-map client helpers', () => {
 
 		initConsulteeMap('map-2');
 		assert.equal(InteractiveMap.mock.callCount(), 1);
+		assert.equal(InteractiveMap.mock.calls[0].arguments[1].behaviour, 'inline');
+		assert.equal(InteractiveMap.mock.calls[0].arguments[1].enableFullscreen, true);
 		// the built-in menu stays hidden - the layers-key plugin draws the toggles
 		// itself, so the map-key bundle is never needed
 		assert.equal(defra.datasetsPlugin.mock.calls[0].arguments[0].hasMenu, false);

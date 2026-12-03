@@ -49,6 +49,47 @@ test.describe('interactive map boot', () => {
 		});
 	}
 
+	test('the map enters and exits browser fullscreen', async ({ page }) => {
+		const pageErrors = collectPageErrors(page);
+		await page.goto(MAP_PAGES[0].path);
+
+		const mapRegion = page.locator('.app-consultee-map').first();
+		await expect(mapRegion.locator(CANVAS).or(mapRegion.locator(FALLBACK_IMG)).first()).toBeAttached({
+			timeout: 45_000
+		});
+		test.skip(
+			(await mapRegion.locator(CANVAS).count()) === 0,
+			'interactive map did not boot in this environment - the static fallback covered the page'
+		);
+		await expect(mapRegion.locator(LOADING)).toHaveCount(0, { timeout: 45_000 });
+		await expect
+			.poll(() => mapRegion.evaluate((element) => element.hasAttribute('inert')), { timeout: 15_000 })
+			.toBe(false);
+
+		const canvas = mapRegion.locator(CANVAS);
+		const enterFullscreen = mapRegion.getByRole('button', { name: 'Enter fullscreen', exact: true });
+		await expect(enterFullscreen).toBeVisible();
+
+		const beforeBox = await canvas.boundingBox();
+		expect(beforeBox, 'map canvas has no bounding box before fullscreen').not.toBeNull();
+
+		await enterFullscreen.click();
+		await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement)), { timeout: 15_000 }).toBe(true);
+
+		const exitFullscreen = mapRegion.getByRole('button', { name: 'Exit fullscreen', exact: true });
+		await expect(exitFullscreen).toBeVisible();
+		const fullscreenBox = await canvas.boundingBox();
+		expect(fullscreenBox, 'map canvas has no bounding box in fullscreen').not.toBeNull();
+		expect(fullscreenBox!.width).toBeGreaterThan(beforeBox!.width);
+		expect(fullscreenBox!.height).toBeGreaterThan(beforeBox!.height);
+
+		await exitFullscreen.click();
+		await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement)), { timeout: 15_000 }).toBe(false);
+		await expect(mapRegion.getByRole('button', { name: 'Enter fullscreen', exact: true })).toBeVisible();
+
+		expect(pageErrors, 'page errors during the fullscreen click-through').toEqual([]);
+	});
+
 	test('the Measure tool draws a measurement on the category map', async ({ page }) => {
 		const pageErrors = collectPageErrors(page);
 		await page.goto(MAP_PAGES[1].path);
