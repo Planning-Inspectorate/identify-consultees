@@ -24,6 +24,7 @@ Start with the [handover](./docs/handover.md) if you are taking the service on. 
 | Change a ruleset, the report, a distance, or map colours without code | [`config/README.md`](./config/README.md) |
 | Change a page or journey | [Web app](./docs/web-app.md), then [Frontend conventions](./docs/frontend-conventions.md) |
 | Work on the maps | [How the maps are built](./docs/interactive-map.md), including [updating the Defra component without editing it](./docs/interactive-map.md#the-defra-map-component). Colours, hatches and static-map rules: [`docs/maps.md`](./docs/maps.md) |
+| **See how distances, buffers and borders are calculated, and what is simplified** | [**Distances, buffers and simplification**](./docs/data/distances-and-geometry.md) |
 | Work on screening | [Screening service](./docs/screening-service.md), then [Screening engine](./docs/data/screening-engine.md) |
 | Work on the data | [Data model and loading](./docs/data/data-model.md), [Reference data](./docs/data/reference-data.md), [Screening issues](./docs/data/screening-issues.md) |
 | Add or fix tests | [Testing](./docs/testing.md) |

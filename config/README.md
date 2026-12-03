@@ -66,7 +66,7 @@ In `report.yaml`, change `columns` for the fixed columns (the list is at the top
 - Nearby NSIPs: `nsipRadiusKm` in `nearby-consultees.yaml`. Also change the NSIPs tab's `mapKm` in `report.yaml`, so its map shows every case found.
 - How much each map shows around the site: `mapKm` in `report.yaml`, or `boundaryMapKm` in `map-view.yaml` for the project boundary page.
 
-Larger distances mean a slower search: it reaches out to the largest distance set.
+Larger distances mean a slower search: it reaches out to the largest distance set. How a distance is measured, and the 30m margin added to each: [Distances, buffers and simplification](../docs/data/distances-and-geometry.md).
 
 ### Change the boundary map's colours
 
