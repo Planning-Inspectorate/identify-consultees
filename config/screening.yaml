@@ -3,7 +3,11 @@
 # a change is checked by `npm run check-config` and takes effect on the next deploy.
 #
 #   boundingBoxAbovePoints - a site whose outline, simplified to 10m as the reference data is, has
-#                            more points than this is too detailed to screen in time. It's
+#                            more points than this is too detailed to screen in time. The holes
+#                            in its polygons are filled in first: they're often most of its
+#                            points (EN0210007: 1,755 of 2,223), and filling them can only add
+#                            a consultee lying in a hole. If that brings it under this, it's
+#                            screened as that outline. If not, it's
 #                            searched around a simpler outline that covers it (500m tolerance,
 #                            100-450 points), and every consultee a condition could identify is
 #                            measured from the outline itself - so the report's list and distances

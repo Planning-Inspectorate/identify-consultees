@@ -83,6 +83,10 @@ def run_ruleset(
     instead: every area the outline would find, and more besides. All this is decided before
     anything is screened, not after the outline proves too slow.
 
+    A site that detailed first has the holes in its polygons filled in (queries.without_holes): they
+    add points to measure against and nothing the screening can use, and filling them can only add
+    a consultee lying in a hole. If what's left is under the limit it's screened as the outline.
+
     `dataset` screens a quarter's consultee areas (2026Q4) rather than the dataset in use; one with
     no table raises UnknownDataset. A run longer than `timeout_seconds` is stopped, its queries
     with it, and raises RunTimedOut.
@@ -108,8 +112,12 @@ def run_ruleset(
             site_screened_as = "boundingBox"
             site = queries.bounding_box(site_wkt)
         else:
-            # the cover is for a site too detailed to measure against - under the point limit
-            # the query builds none
+            if too_detailed(site_wkt):
+                # a site this detailed has its holes filled in first: they only add points to
+                # measure against, and if what's left is under the limit it's screened as it is
+                site_wkt = queries.without_holes(site_wkt)
+            # the cover is for a site still too detailed to measure against - under the point
+            # limit the query builds none
             site, covering = queries.simplified_site_and_cover(db, site_wkt, bounding_box_above_points)
             if too_detailed(site):
                 cover = covering
