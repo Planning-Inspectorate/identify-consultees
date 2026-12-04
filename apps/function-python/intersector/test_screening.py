@@ -665,6 +665,90 @@ def test_a_detailed_site_with_no_covering_outline_or_when_asked_is_screened_agai
     assert TEST_AREA_ID in _ids(_matched(boxed.consultees))
 
 
+def test_without_holes_keeps_each_polygons_outer_ring_only():
+    outer, hole, other_hole = "(0 0, 9 0, 9 9, 0 9, 0 0)", "(1 1, 1 2, 2 2, 1 1)", "(5 5, 5 6, 6 6, 5 5)"
+    assert queries.without_holes(f"POLYGON ({outer}, {hole}, {other_hole})") == f"POLYGON ({outer})"
+    # however it's spaced
+    assert queries.without_holes(f"POLYGON({outer},{hole})") == f"POLYGON({outer})"
+    # each polygon of a multipolygon, whether or not it has holes
+    multi = f"MULTIPOLYGON(({outer}, {hole}), ({outer}), ({outer}, {hole}, {other_hole}))"
+    assert queries.without_holes(multi) == f"MULTIPOLYGON(({outer}), ({outer}), ({outer}))"
+    assert point_count(queries.without_holes(multi)) == 15
+
+
+def test_without_holes_leaves_shapes_without_holes_as_they_came():
+    for wkt in [
+        "POINT (1 2)",
+        "LINESTRING (0 0, 1 1)",
+        # a multilinestring's parts look like a polygon's rings, but aren't holes
+        "MULTILINESTRING ((0 0, 1 1), (2 2, 3 3))",
+        "POLYGON ((0 0, 1 0, 1 1, 0 0))",
+        "MULTIPOLYGON (((0 0, 1 0, 1 1, 0 0)), ((5 5, 6 5, 6 6, 5 5)))",
+        "POLYGON EMPTY",
+        "GEOMETRYCOLLECTION EMPTY",
+        "GEOMETRYCOLLECTION (POLYGON ((0 0, 1 0, 1 1, 0 0)), POINT (5 5))",
+    ]:
+        assert queries.without_holes(wkt) == wkt
+
+
+def test_without_holes_fills_in_each_polygon_of_a_geometry_collection():
+    # what simplifying a multipolygon with holes can make (EN0210007's corridor): polygons with
+    # holes, and points where holes collapsed
+    outer, hole = "(0 0, 9 0, 9 9, 0 9, 0 0)", "(1 1, 1 2, 2 2, 1 1)"
+    wkt = (
+        f"GEOMETRYCOLLECTION (POLYGON ({outer}, {hole}), MULTIPOLYGON (({outer}, {hole}), ({outer})), "
+        "POINT (5 5), MULTILINESTRING ((0 0, 1 1), (2 2, 3 3)))"
+    )
+    assert queries.without_holes(wkt) == (
+        f"GEOMETRYCOLLECTION (POLYGON ({outer}), MULTIPOLYGON (({outer}), ({outer})), "
+        # a multilinestring's second line isn't a hole, so it stays
+        "POINT (5 5), MULTILINESTRING ((0 0, 1 1), (2 2, 3 3)))"
+    )
+    # members nested a level deeper are filled in too
+    nested = f"GEOMETRYCOLLECTION(GEOMETRYCOLLECTION(POLYGON({outer},{hole})))"
+    assert queries.without_holes(nested) == f"GEOMETRYCOLLECTION(GEOMETRYCOLLECTION(POLYGON({outer})))"
+
+
+# a square 0.02 degrees (about 2.2km) across, with a hole in the middle holding the area below
+SITE_WITH_HOLE = (
+    "POLYGON((0 0, 0.02 0, 0.02 0.02, 0 0.02, 0 0), (0.005 0.005, 0.005 0.015, 0.015 0.015, 0.015 0.005, 0.005 0.005))"
+)
+AREA_IN_THE_HOLE = (TEST_AREA_ID, "POINT(0.01 0.01)", "Hospitals operated by NHS trusts and NHS foundation trusts (England)", "In The Hole")
+
+
+def test_a_site_past_the_point_limit_is_screened_with_its_holes_filled_in(connection_params, areas):
+    areas(AREA_IN_THE_HOLE)
+    rules = [_rule(buffer_metres=0)]
+
+    # as it is, the area in the hole is hundreds of metres from the site
+    for limit in (None, 10):
+        kept = screen(connection_params, SITE_WITH_HOLE, rules, 100, bounding_box_above_points=limit)
+        assert kept.site_screened_as == "outline"
+        assert TEST_AREA_ID not in _ids(_matched(kept.consultees))
+
+    # past the limit its hole is filled: what's left is under the limit, so screened as the outline
+    filled = screen(connection_params, SITE_WITH_HOLE, rules, 100, bounding_box_above_points=7)
+    assert filled.site_screened_as == "outline"
+    assert TEST_AREA_ID in _ids(_matched(filled.consultees))
+
+    # and one still over it is screened around a covering outline, as before
+    covered = screen(connection_params, SITE_WITH_HOLE, rules, 100, bounding_box_above_points=0)
+    assert covered.site_screened_as == "simplifiedOutline"
+    assert TEST_AREA_ID in _ids(_matched(covered.consultees))
+
+
+def test_a_site_sent_as_a_geometry_collection_has_its_holes_filled_in_too(connection_params, areas):
+    # the web app sends the site's stored simplified copy, which for a multipolygon with holes can be
+    # a collection - EN0210007's was six polygons with 177 holes, and three points
+    areas(AREA_IN_THE_HOLE)
+    rules = [_rule(buffer_metres=0)]
+    site = f"GEOMETRYCOLLECTION({SITE_WITH_HOLE}, POINT(0.03 0.03))"
+
+    filled = screen(connection_params, site, rules, 100, bounding_box_above_points=7)
+    assert filled.site_screened_as == "outline"
+    assert TEST_AREA_ID in _ids(_matched(filled.consultees))
+
+
 def test_covering_outline_contains_the_site_and_is_simpler(connection_params):
     # a detailed zigzag, 2km long - past a low point limit the cover is built
     zigzag = "LINESTRING(" + ", ".join(f"{i * 0.0001} {0.00005 * (i % 2)}" for i in range(181)) + ")"

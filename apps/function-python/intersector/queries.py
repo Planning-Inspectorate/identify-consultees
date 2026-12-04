@@ -122,6 +122,46 @@ def point_count(wkt: str) -> int:
     return len(_NUMBER.findall(wkt)) // 2
 
 
+# a polygon's rings, an outer one then holes: rings hold no parentheses, so this finds each polygon
+# with at least one hole and keeps its first (outer) ring
+_POLYGON_WITH_HOLES = re.compile(r"\((\([^()]*\))(?:\s*,\s*\([^()]*\))+\)")
+
+
+def _collection_members(body: str) -> list[str]:
+    """A GEOMETRYCOLLECTION's members, split at the commas between them - not those inside one."""
+    members: list[str] = []
+    depth = start = 0
+    for index, char in enumerate(body):
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+        elif char == "," and depth == 0:
+            members.append(body[start:index].strip())
+            start = index + 1
+    members.append(body[start:].strip())
+    return members
+
+
+def without_holes(wkt: str) -> str:
+    """`wkt` with the holes in its polygons filled in: each polygon keeps only its outer ring. Holes
+    are land left out of the site, but each adds points to measure against: EN0210007's corridor
+    has 177, most of its points. Filling them only makes the site larger, so it can only add a
+    consultee lying wholly in a hole, never miss one.
+
+    A GEOMETRYCOLLECTION has each member filled in on its own. Simplifying a multipolygon with
+    holes often makes one - collapsed holes become points - and the regex alone would take a
+    MULTILINESTRING member's lines for holes. Anything else - a point, a line - has no holes and is
+    returned as it came."""
+    kind = wkt.split("(", 1)[0].strip().upper()
+    if kind == "GEOMETRYCOLLECTION":
+        start, end = wkt.index("(") + 1, wkt.rindex(")")
+        return wkt[:start] + ", ".join(map(without_holes, _collection_members(wkt[start:end]))) + wkt[end:]
+    if kind not in ("POLYGON", "MULTIPOLYGON"):
+        return wkt
+    return _POLYGON_WITH_HOLES.sub(r"(\1)", wkt)
+
+
 def bounding_box(wkt: str, margin_metres: float = BOUNDING_BOX_MARGIN_METRES) -> str:
     """The rectangle of longitude and latitude around `wkt`, grown by `margin_metres`, as
     a polygon - anticlockwise, as SQL Server's geography needs its outer rings. Screening against it

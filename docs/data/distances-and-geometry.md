@@ -34,8 +34,11 @@ The Python function decides which queries to run. SQL Server does the geometry m
 
 ```mermaid
 flowchart TD
-    A[Site boundary, simplified to 10m] --> B{More than 1,000 points?}
-    B -- No --> C[Screen the outline]
+    A[Site boundary, simplified to 10m] --> K{More than 1,000 points?}
+    K -- No --> C[Screen the outline]
+    K -- Yes --> L[Fill in the holes<br/>in its polygons]
+    L --> B{Still more than 1,000 points?}
+    B -- No --> C
     B -- Yes --> D[Screen a simpler covering outline,<br/>then re-measure from the real one]
     D -. cannot build a cover .-> E[Screen the bounding box + 1km]
     C --> F[Within X km: distance ≤ X + 30m]
@@ -55,13 +58,16 @@ flowchart TD
 
 ### 1. The site
 
-The web app sends the site's 10m simplified copy. The function simplifies it to 10m again (no change for that copy) and then screens it one of three ways. `boundingBoxAbovePoints` in [`config/screening.yaml`](../../config/screening.yaml) sets the limit.
+The web app sends the site's 10m simplified copy. The function simplifies it to 10m again (no change for that copy) and then screens it one of four ways. `boundingBoxAbovePoints` in [`config/screening.yaml`](../../config/screening.yaml) sets the limit.
 
-| Site                                                  | Screened as                                                                                               | Effect on results                                                                                                                                                                                                                 |
-| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Up to 1,000 points after simplifying (most sites)     | The simplified outline                                                                                    | As described below                                                                                                                                                                                                                |
-| More than 1,000 points                                | A covering outline: the site grown by 500m and simplified at 250m (100-450 points), searched around first | Every consultee a condition could identify is measured again from the real outline, so condition results are unchanged. Nearby-only consultees keep the covering outline's distance, up to about 875m short, marked `approximate` |
-| No covering outline can be built, or one is asked for | The site's bounding box, grown by 1km                                                                     | Finds everything the outline would, and more                                                                                                                                                                                      |
+| Site                                                         | Screened as                                                                                               | Effect on results                                                                                                                                                                                                                 |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Up to 1,000 points after simplifying (most sites)            | The simplified outline                                                                                    | As described below                                                                                                                                                                                                                |
+| More than 1,000 points, but not once its holes are filled in | The simplified outline, with the holes in its polygons filled in                                          | An area lying wholly inside a hole now counts as in the site, at distance 0. Parishes and local authorities are still checked against the original boundary, holes and all. Nothing is missed                                     |
+| More than 1,000 points, even with its holes filled in        | A covering outline: the site grown by 500m and simplified at 250m (100-450 points), searched around first | Every consultee a condition could identify is measured again from the real outline, so condition results are unchanged. Nearby-only consultees keep the covering outline's distance, up to about 875m short, marked `approximate` |
+| No covering outline can be built, or one is asked for        | The site's bounding box, grown by 1km                                                                     | Finds everything the outline would, and more                                                                                                                                                                                      |
+
+Holes are land left out of the site, and on a detailed boundary they can be most of its points. EN0210007 (Weston Marsh to East Leicestershire) has 177 holes holding 1,755 of its 2,223 simplified points: filled in, it is 468 points and screened as its outline. Filling them only makes the site larger, so it can add a consultee but never miss one (`without_holes` in `queries.py`).
 
 The 1km on the bounding box is there because a `geography` edge is a great circle, not a line of latitude. A box 100km wide bows about 250m off its corners' latitude at the middle, and could cut off a corner of the site.
 
