@@ -11,13 +11,9 @@ When the user mentions maps in conversation or tickets, interpret wording as fol
 
 Do not assume “map” alone refers to the static fallback; only treat it as static when they say static or non-interactive (or clearly point at the image/fallback path).
 
-## Shapefile upload and GIS report workflow (external)
+## Manual GIS process
 
-For Astun GIS shapefile packaging, upload, attribute population, and prescribed-consultee report generation, read:
-
-- [`gis-shapefile-upload-and-report.md`](./gis-shapefile-upload-and-report.md)
-
-Keep that procedural detail out of this file; link here when an agent needs the operational context.
+The shapefile upload and prescribed-consultee report this service replaces is documented in the Planning Inspectorate Confluence. This page covers how maps are talked about here, and the overlay styles.
 
 ## GIS Styling — default values (map overlays — required)
 

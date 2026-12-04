@@ -100,11 +100,10 @@ known barriers.
 
 ## Staying current
 
-Component accessibility fixes mostly arrive as GOV.UK Frontend and MoJ releases. Take them — the cadence is in [Handover: keeping it accessible](./docs/handover.md#keeping-it-accessible) and [keeping the design system current](./docs/handover.md#keeping-the-design-system-current). Review the accessibility statement after a significant UI change and at least once a year. A new WCAG success criterion on the Service Manual is a backlog item.
+Component accessibility fixes mostly arrive as GOV.UK Frontend and MoJ releases. Take them when they ship ([Updating GOV.UK Frontend](./docs/update-govuk-frontend.md)). Review the accessibility statement after a significant UI change and at least once a year. A new WCAG success criterion on the Service Manual is a backlog item.
 
 ## Related documents
 
-- [Handover](./docs/handover.md) — service team guide, including accessibility and design-system upkeep
 - [AGENTS.md](./AGENTS.md) — GDS design/frontend rules and the Service Standard checklist
 - [`docs/maps.md`](./docs/maps.md) — GIS styling for map overlays, legends and static maps
 - [`docs/frontend-conventions.md`](./docs/frontend-conventions.md) — engineering checklist before merging UI changes

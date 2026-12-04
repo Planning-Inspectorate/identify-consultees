@@ -1,6 +1,6 @@
 # Distances, buffers and simplification
 
-How the service measures the distance between a project site and a consultee area, how it tests "within 10km", "intersects" and "borders", and what has been simplified or assumed along the way. It is one page to answer "how exactly is this calculated?". [Screening engine](./screening-engine.md) has the full run, and [Screening issues](./screening-issues.md) the open questions.
+How the service measures the distance between a project site and a consultee area, how it tests "within 10km", "intersects" and "borders", and what has been simplified or assumed along the way. It is one page to answer "how exactly is this calculated?". [Screening engine](./screening-engine.md) has the full run. Open questions about the data are with the service team, recorded in Confluence.
 
 ## In short
 
@@ -139,7 +139,7 @@ None of this is measured. It only has to look right at the zoom the map shows.
 
 ## Assumptions and limits
 
-1. **The source boundaries are already generalised**, at about 200m between points. The 10m simplification and the 30m margin are small next to the data's own error ([Screening issues](./screening-issues.md#questions-to-agree)).
+1. **The source boundaries are already generalised**, at about 200m between points. The 10m simplification and the 30m margin are small next to the data's own error.
 2. **Reprojection happens upstream.** The service trusts that coordinates arrive in WGS84. How accurately CBOS or the reference data supplier converted from British National Grid is outside its control.
 3. **Within 30m counts as intersecting**, except for parishes and local authorities, which are checked exactly.
 4. **Within 50m counts as bordering**, on simplified shapes and then on original boundaries.
@@ -148,7 +148,7 @@ None of this is measured. It only has to look right at the zoom the map shows.
 7. **A bounding-box screen finds extra consultees.** It is used only when a site is too detailed and no covering outline can be built, and the run records `siteScreenedAs: boundingBox`.
 8. **Nearby NSIPs have no margin**, so a case at almost exactly 35km could be left out.
 
-The margins (30m and 50m) are still to be agreed with the service team. See [Screening issues: Questions to agree](./screening-issues.md#questions-to-agree).
+The margins (30m and 50m) are still to be agreed with the service team.
 
 ## Where it is in the code
 

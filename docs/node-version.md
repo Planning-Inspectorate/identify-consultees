@@ -21,7 +21,7 @@ The pipeline parameter has to be a whole major. The shared template runs `nvm us
 
 `.npmrc` sets `engine-strict=true`. `npm ci` and `npm run check-toolchain` both refuse a Node or npm outside the `engines` ranges. `check-toolchain` reads `package.json`. It does not have its own copy of the version.
 
-Dependabot watches the Dockerfile weekly. Because the tag is `node:24-alpine`, it only opens a pull request when the major changes. That pull request is a Node upgrade, not a routine image bump. See [Handover: keeping it secure](./handover.md#keeping-it-secure).
+Dependabot watches the Dockerfile weekly. Because the tag is `node:24-alpine`, it only opens a pull request when the major changes. That pull request is a Node upgrade, not a routine image bump. Treat it as a toolchain change.
 
 ## What the pin changes
 

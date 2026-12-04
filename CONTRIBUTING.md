@@ -115,4 +115,4 @@ Please do not open public issues for security vulnerabilities. See [SECURITY.md]
 
 ## Licence
 
-This project is Crown copyright and licensed under the [MIT Licence](./LICENSE). How to reuse it, and what must stay out of the repository, is in [Open source](./docs/open-source.md).
+This project is Crown copyright and licensed under the [MIT Licence](./LICENSE). It is not published to npm: reuse is by copying or forking the repository. Do not commit secrets, personal data, production extracts, or policy that has not been announced.
