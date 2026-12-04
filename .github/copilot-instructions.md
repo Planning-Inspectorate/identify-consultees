@@ -8,4 +8,4 @@ Key companions:
 
 - [ACCESSIBILITY.md](../ACCESSIBILITY.md) — WCAG 2.2 AA policy and testing expectations
 - [CONTRIBUTING.md](../CONTRIBUTING.md) — human-facing workflow (branches, commits, local checks)
-- [`docs/README.md`](../docs/README.md) — handover and how the service works
+- [`docs/README.md`](../docs/README.md) — technical documentation index

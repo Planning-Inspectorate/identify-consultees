@@ -12,7 +12,7 @@ Keep instructions in one place and link to them — do not repeat the same rules
 | [`CLAUDE.md`](./CLAUDE.md), [`.github/copilot-instructions.md`](./.github/copilot-instructions.md) | Thin pointers back to this file — add scoped detail here, not in the pointers                                     |
 | [`ACCESSIBILITY.md`](./ACCESSIBILITY.md)                                                           | Accessibility policy: WCAG 2.2 AA, testing, audit and statement duties                                            |
 | [`CONTRIBUTING.md`](./CONTRIBUTING.md)                                                             | Human-facing contribution workflow                                                                                |
-| [`docs/`](./docs/README.md)                                                                        | How the service works, the handover, and the reference notes                                                      |
+| [`docs/`](./docs/README.md)                                                                        | How the service works, and the technical reference notes                                                          |
 | [`config/`](./config/README.md)                                                                    | What the service does, not how: rulesets, map styles, nearby distances. Edit these, not code, to change behaviour |
 | [`contracts/`](./contracts/README.md)                                                              | JSON fixtures pinning the manage app ↔ Python function wire format; both sides' tests read them                   |
 
@@ -274,7 +274,7 @@ Use these points as a practical checklist for product and engineering work. Full
 9. **Secure service that protects privacy** — authz, least privilege, safe handling of personal data; see also TCoP security/privacy points.
 10. **Define success and performance data** — consider how success will be observed when adding significant journeys.
 11. **Choose the right tools and technology** — reuse existing stack and platform choices in this monorepo unless there is a clear need to change.
-12. **Make new source code open** — develop on this public repository. [Open source](./docs/open-source.md): MIT under Crown copyright; secrets, personal data, and unannounced policy stay out.
+12. **Make new source code open** — develop on this public repository. The code is MIT under Crown copyright; secrets, personal data, production extracts, and unannounced policy stay out.
 13. **Use and contribute to open standards, common components and patterns** — Design System, shared PINS packages, open standards over one-offs.
 14. **Operate a reliable service** — health checks, logging, sensible failure modes, and supportable config.
 

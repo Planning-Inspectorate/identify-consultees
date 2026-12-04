@@ -12,7 +12,7 @@ A 7-day cooldown keeps this service out of that window:
 - **It covers the slow cases.** Seven days spans a weekend and a bank holiday, when a vendor's security response can be slower.
 - **It costs very little.** The service is an internal tool that is not racing for the newest features. Waiting a week for a routine bump carries almost no cost, and the weekly Dependabot rhythm already sits on that scale.
 - **It removes the install-script risk for new releases.** `npm install` can run a package's lifecycle scripts, so a poisoned release executes on a developer machine or CI agent as soon as it is installed. The cooldown stops a day-old release from getting that far.
-- **It fits the project's rules.** It supports Service Standard point 9 (a secure service that protects privacy) and the Technology Code of Practice's "secure by design" point. See [Handover: keeping it secure](./handover.md#keeping-it-secure).
+- **It fits the project's rules.** It supports Service Standard point 9 (a secure service that protects privacy) and the Technology Code of Practice's "secure by design" point.
 
 A cooldown is one defence among several. It does not replace `npm audit`, CodeQL, lockfile review, or reading the changelog. It does not help against a malicious version that stays undetected for longer than a week.
 
@@ -50,4 +50,4 @@ Do not lower `min-release-age` or set it to `0` for the whole repository to get 
 
 ## Changing the period
 
-Move the number in `.npmrc` and the `default-days` values in `dependabot.yml` together, so manual installs and Dependabot keep the same window. Update this page and [Handover: keeping it secure](./handover.md#keeping-it-secure) in the same change.
+Move the number in `.npmrc` and the `default-days` values in `dependabot.yml` together, so manual installs and Dependabot keep the same window. Update this page in the same change.

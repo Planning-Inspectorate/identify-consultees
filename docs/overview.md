@@ -1,6 +1,6 @@
 # Overview
 
-Identify consultees finds who must be consulted about a Nationally Significant Infrastructure Project (NSIP). A case officer picks a project, the service screens its site boundary against the areas every potential consultee covers (councils, parishes, hospitals, national parks and so on) using a **ruleset**, and lists the consultees with why each was identified. Today this is done by hand in a separate GIS tool ([the manual process](./gis-shapefile-upload-and-report.md)).
+Identify consultees finds who must be consulted about a Nationally Significant Infrastructure Project (NSIP). A case officer picks a project, the service screens its site boundary against the areas every potential consultee covers (councils, parishes, hospitals, national parks and so on) using a **ruleset**, and lists the consultees with why each was identified. Today this is done by hand in a separate GIS tool. That manual process is documented in the Planning Inspectorate Confluence.
 
 ## How it fits together
 
@@ -169,7 +169,7 @@ The main journey is **database-backed**: there are no fixtures. Locally the data
 | Should the report include every consultee within the nearby radius?           | It does: they're listed with the reason "Within 20km of the site"  |
 | Which formats should project upload accept, and who owns the stored boundary? | No upload; existing case boundaries only                           |
 | When does the full reference dataset replace the sample in Test and Training? | Dev has the full dataset; Test and Training have the seeded sample |
-| Are the screening margins right?                                              | See [Screening issues](./data/screening-issues.md)                 |
+| Are the screening margins right?                                              | 30m on distance checks and 50m for bordering, still to be agreed   |
 
 ## Before go-live
 
@@ -178,5 +178,5 @@ The main journey is **database-backed**: there are no fixtures. Locally the data
 - [ ] Un-hide the accessibility statement footer link after the audit (`hidden: true` in `apps/manage/src/util/config-middleware.ts`)
 - [ ] Add the visual regression tests to the PR pipeline once screens are final, with Linux baselines (see [Testing](./testing.md))
 - [ ] Get sign-off for the consultee category map colours (interim, see [Maps](./interactive-map.md))
-- [ ] Size the Prod database for screening and load-test it (see [Screening issues](./data/screening-issues.md))
+- [ ] Size the Prod database for screening and load-test it. A long linear scheme can approach the web app's 60 second timeout
 - [ ] Fill in the help page's "to be confirmed" contacts and ruleset change timescales (`apps/manage/src/app/views/help/view.njk`), agreed with D&D

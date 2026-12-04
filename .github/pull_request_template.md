@@ -10,7 +10,7 @@ conventions and the checks to run locally.
 
 ## Open source
 
-- [ ] This change contains no secrets, personal data, production extracts, or unannounced policy. See [Open source](../docs/open-source.md).
+- [ ] This change contains no secrets, personal data, production extracts, or unannounced policy.
 
 ## Test plan
 

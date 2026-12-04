@@ -59,13 +59,13 @@ This policy does not give you permission to act in any manner inconsistent with 
 
 ## Keeping the service patched
 
-Dependabot opens weekly pull requests for npm, Terraform, the Python function, and the Docker base image. New dependency versions are not taken until they have been published for 7 days (`min-release-age=7` in `.npmrc` and a 7-day Dependabot cooldown), which keeps a malicious release that is quickly pulled out of the service — see [Dependency cooldown](./docs/dependency-cooldown.md), including how to take an urgent security fix early. `npm audit --audit-level=high` and CodeQL run on every pull request. Land a dependency change only when `main` was green first and the pull request's checks are green — the steps are [Dependency updates](./AGENTS.md#dependency-updates). Secret rotation, the Entra client secret, and the OS Maps API key are in the [runbook](./docs/runbook.md#rotating-secrets). The week-to-week habit is in [Handover: keeping it secure](./docs/handover.md#keeping-it-secure).
+Dependabot opens weekly pull requests for npm, Terraform, the Python function, and the Docker base image. New dependency versions are not taken until they have been published for 7 days (`min-release-age=7` in `.npmrc` and a 7-day Dependabot cooldown), which keeps a malicious release that is quickly pulled out of the service — see [Dependency cooldown](./docs/dependency-cooldown.md), including how to take an urgent security fix early. `npm audit --audit-level=high` and CodeQL run on every pull request. Land a dependency change only when `main` was green first and the pull request's checks are green — the steps are [Dependency updates](./AGENTS.md#dependency-updates). Secret rotation, the Entra client secret, and the OS Maps API key are in the [runbook](./docs/runbook.md#rotating-secrets). Patches land on `main` and release from there. Older tags are not patched.
 
 ## Secure development
 
 Contributors should:
 
-- Never commit secrets, credentials, or real personal data. What else stays unpublished is in [Open source](./docs/open-source.md)
+- Never commit secrets, credentials, real personal data, production extracts, or unannounced policy
 - Prefer least-privilege configuration and existing auth patterns in this repo
 - Follow dependency and supply-chain practices already enforced in CI and Dependabot
 

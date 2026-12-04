@@ -15,7 +15,7 @@
 #                      10 if not set.
 #
 # Railways is never searched as nearby, whatever is set here: its data is one national shape per
-# line type, which is near almost every site and slows the search (see docs/data/screening-issues.md).
+# line type, which is near almost every site and slows the search.
 #
 # Larger distances mean more consultees on the maps and a slower search: the search reaches out to
 # the largest distance here, for every category.

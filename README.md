@@ -24,4 +24,4 @@ Then open http://localhost:8090.
 
 > **`npm start` and `npm run db-seed` replace the consultee areas in use with the 80-area sample.** Case boundaries are merged. If you've loaded the full reference data locally, apply migrations with `npm run db-migrate-prod` and start the app and function without `npm start`.
 
-Configuration, scripts, editor setup and troubleshooting are in [`docs/local-development.md`](./docs/local-development.md). All other documentation is indexed in [`docs/README.md`](./docs/README.md).
+Configuration, scripts, editor setup and troubleshooting are in [`docs/local-development.md`](./docs/local-development.md). Technical documentation is indexed in [`docs/README.md`](./docs/README.md). The wider service documentation, including handover and process notes, is in the Planning Inspectorate Confluence.
