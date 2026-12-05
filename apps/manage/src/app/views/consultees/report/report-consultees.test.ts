@@ -39,5 +39,9 @@ describe('reportByCategory', () => {
 			parishes.consultees.map((consultee) => consultee.name),
 			['Cawood', 'Gateforth', 'Thorganby']
 		);
+		assert.deepStrictEqual(
+			parishes.consultees.map((consultee) => consultee.mapped),
+			[true, false, true]
+		);
 	});
 });

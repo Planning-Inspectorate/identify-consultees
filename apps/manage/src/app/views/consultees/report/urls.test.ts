@@ -45,10 +45,14 @@ describe('report url helpers', () => {
 			removeConsulteeUrl('case-1', 'rs-1', 'Parish, town and community councils', { matchId: 'm-1' }),
 			'/consultees/case-1/report/consultees/remove?ruleset=rs-1&category=Parish%2C%20town%20and%20community%20councils&match=m-1'
 		);
-		// the map's feature Remove links add their own match=/added= to the targetless page URL
+		// the map's feature Remove links add their own match=/addId= to the targetless page URL
 		assert.strictEqual(
 			removeConsulteePageUrl('case-1', 'rs-1', 'Parish, town and community councils'),
 			'/consultees/case-1/report/consultees/remove?ruleset=rs-1&category=Parish%2C%20town%20and%20community%20councils'
+		);
+		assert.strictEqual(
+			removeConsulteeUrl('case-1', 'rs-1', 'Parish, town and community councils', { addId: 'a-2' }),
+			'/consultees/case-1/report/consultees/remove?ruleset=rs-1&category=Parish%2C%20town%20and%20community%20councils&addId=a-2'
 		);
 		assert.strictEqual(
 			removeConsulteeUrl('case-1', 'rs-1', 'Parish, town and community councils', { addedIndex: 2 }),
@@ -58,9 +62,9 @@ describe('report url helpers', () => {
 			removeConsulteeUrl('case-1', 'rs-1', 'Parish, town and community councils', [
 				{ matchId: 'm-1' },
 				{ matchId: 'm-2' },
-				{ addedIndex: 0 }
+				{ addId: 'a-1' }
 			]),
-			'/consultees/case-1/report/consultees/remove?ruleset=rs-1&category=Parish%2C%20town%20and%20community%20councils&match=m-1&match=m-2&added=0'
+			'/consultees/case-1/report/consultees/remove?ruleset=rs-1&category=Parish%2C%20town%20and%20community%20councils&match=m-1&match=m-2&addId=a-1'
 		);
 		assert.strictEqual(
 			categoryStaticMapUrl('case-1', 'rs-1', 'Parish, town and community councils'),
@@ -72,7 +76,13 @@ describe('report url helpers', () => {
 		assert.strictEqual(bulkRemoveConsulteeUrl('case-1'), '/consultees/case-1/report/consultees/remove');
 		const selection = {
 			removed: [
-				{ id: 'm-1', category: 'Parish, town and community councils', name: 'A Consultee', reason: 'not needed' }
+				{
+					id: 'm-1',
+					addedByHand: true as const,
+					category: 'Parish, town and community councils',
+					name: 'A Consultee',
+					reason: 'not needed'
+				}
 			],
 			adds: [{ category: 'Parish, town and community councils', name: 'Added Consultee', reason: 'Adjacent landowner' }]
 		};
@@ -114,8 +124,7 @@ describe('report url helpers', () => {
 				JSON.stringify({ c: 'Parish, town and community councils', n: 'Added Consultee', r: 'duplicate' })
 			)}&exclude=c&add=${urlParam('{"c":"Parish, town and community councils","n":"A&B Consultee","r":"it borders"}')}`
 		);
-		// the static map carries exclusions only, as bare ids - hand-added consultees have no
-		// geometry to draw and reasons don't affect the map
+		// the static map carries exclusions as bare ids; the name-only addition has no geometry
 		assert.strictEqual(
 			categoryStaticMapUrl('case-1', 'rs-1', 'Parish, town and community councils', selection),
 			'/consultees/case-1/results/static-map?ruleset=rs-1&category=Parish%2C%20town%20and%20community%20councils&exclude=a%20b&exclude=c'
@@ -127,10 +136,17 @@ describe('report url helpers', () => {
 		assert.strictEqual(
 			rulesetUrl('case-1', undefined, {
 				removed: [{ id: 'm-1', category: '', name: '', reason: '' }],
-				adds: [{ category: 'Parish, town and community councils', name: 'A Consultee', reason: 'borders' }]
+				adds: [
+					{
+						id: 'a-1',
+						category: 'Parish, town and community councils',
+						name: 'A Consultee',
+						reason: 'borders'
+					}
+				]
 			}),
 			`/consultees/case-1/ruleset?exclude=m-1&add=${urlParam(
-				JSON.stringify({ c: 'Parish, town and community councils', n: 'A Consultee', r: 'borders' })
+				JSON.stringify({ i: 'a-1', c: 'Parish, town and community councils', n: 'A Consultee', r: 'borders' })
 			)}`
 		);
 	});
@@ -156,6 +172,7 @@ describe('report url helpers', () => {
 		assert.deepStrictEqual(
 			removedConsultees([
 				'{"i":"m-1","c":"Parish, town and community councils","n":"A Consultee","r":"not needed"}',
+				'{"i":"a-1","a":"1","c":"Parish, town and community councils","n":"Hand Added","r":"duplicate"}',
 				'{"c":"Parish, town and community councils","n":"Added Consultee","r":"duplicate"}',
 				'bare-id',
 				'{"i":"m-2","c":"Parish, town and community councils","n":"No Reason Given"}',
@@ -167,6 +184,13 @@ describe('report url helpers', () => {
 			]),
 			[
 				{ id: 'm-1', category: 'Parish, town and community councils', name: 'A Consultee', reason: 'not needed' },
+				{
+					id: 'a-1',
+					addedByHand: true as const,
+					category: 'Parish, town and community councils',
+					name: 'Hand Added',
+					reason: 'duplicate'
+				},
 				{ category: 'Parish, town and community councils', name: 'Added Consultee', reason: 'duplicate' },
 				{ id: 'bare-id', category: '', name: '', reason: '' },
 				{ id: 'm-2', category: 'Parish, town and community councils', name: 'No Reason Given', reason: '' },
@@ -182,6 +206,7 @@ describe('report url helpers', () => {
 		assert.deepStrictEqual(
 			excludedIds([
 				'{"i":"m-1","c":"Parish, town and community councils","n":"A Consultee","r":"r"}',
+				'{"i":"a-1","a":"1","c":"Parish, town and community councils","n":"Hand Added","r":"r"}',
 				'{"c":"Parish, town and community councils","n":"Added Consultee","r":"r"}',
 				'bare-id'
 			]),
@@ -225,7 +250,6 @@ describe('report url helpers', () => {
 			[
 				{ category: 'Parish, town and community councils', name: 'A Consultee', reason: 'borders' },
 				{ category: 'Parish, town and community councils', name: 'No Reason Given', reason: '' },
-				// a typed name matched to one of the nearby consultees
 				{ id: 'm-1', category: 'Parish, town and community councils', name: 'Picked Nearby', reason: 'borders' },
 				{ category: 'Parish, town and community councils', name: 'Empty Id', reason: 'r' }
 			]
@@ -287,7 +311,11 @@ describe('report url helpers', () => {
 					name: 'Encoded',
 					reason: 'r'
 				},
-				{ category: 'Parish, town and community councils', name: 'Plain Link', reason: 'from before' }
+				{
+					category: 'Parish, town and community councils',
+					name: 'Plain Link',
+					reason: 'from before'
+				}
 			]
 		);
 		assert.deepStrictEqual(removedConsultees(encoded), [
@@ -340,8 +368,13 @@ describe('a long selection, in one compact param', () => {
 			removed: [
 				...removals(40),
 				{ id: 'bare-id', category: '', name: '', reason: '' },
-				// a hand-added consultee's removal has no id
-				{ category: parish, name: 'Typed Parish', reason: 'Added by mistake' }
+				{
+					id: randomUUID(),
+					addedByHand: true as const,
+					category: parish,
+					name: 'Typed Parish',
+					reason: 'Added by mistake'
+				}
 			],
 			adds: [{ id: randomUUID(), category: parish, name: 'Middleton (Lancaster)', reason: 'Asked to be consulted' }]
 		};

@@ -11,8 +11,8 @@ export interface ReportConsultee {
 	/** Every reason it's in the report, one per line - see reasons.ts. */
 	identified: string[];
 	/**
-	 * False for one added by hand that the maps don't draw: (in an older link) one added by name
-	 * alone, with no area. One from anywhere else is drawn - see addedBeyondRun.
+	 * False for a legacy addition with no area id. Current additions and all ruleset matches are
+	 * mapped; an addition outside the ruleset run is drawn by addedBeyondRun.
 	 */
 	mapped: boolean;
 }

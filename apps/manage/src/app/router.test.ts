@@ -433,7 +433,48 @@ describe('manage router wiring', () => {
 		assert.match(response.text, /Enter a reason for adding this consultee(?!\.)/);
 	});
 
-	test('POST /consultees/:id/report/consultees/remove records the reason and lists the removal', async () => {
+	test('POST /consultees/:id/report/consultees/remove records the reason and lists the removal with addedIndex', async () => {
+		const agent = request.agent(authDisabledApp);
+		// add a consultee first so there's a hand-added row to remove
+		const addPage = await agent.get(
+			`/consultees/${homePageTestCaseId}/report/consultees/add?ruleset=england-wales-post-20240430&category=Parish%2C%20town%20and%20community%20councils`
+		);
+		const addCsrf = /name="_csrf" value="([^"]+)"/.exec(addPage.text)?.[1];
+		const added = await agent
+			.post(
+				`/consultees/${homePageTestCaseId}/report/consultees/add?ruleset=england-wales-post-20240430&category=Parish%2C%20town%20and%20community%20councils`
+			)
+			.type('form')
+			.send({ _csrf: addCsrf, name: 'Router Test Consultee', reason: 'Adjacent landowner' });
+		// the redirect lands on the consultees table (#consultees)
+		const categoryPageUrl = added.headers.location.replace(/#.*$/, '');
+		const removeUrl =
+			categoryPageUrl.replace('/report/consultees?', '/report/consultees/remove?') +
+			`&addId=${encodeURIComponent(routerTestConsulteeId)}`;
+		const removePage = await agent.get(removeUrl);
+		assert.equal(removePage.status, 200);
+		assert.match(removePage.text, /Remove consultee/);
+		assert.match(removePage.text, /Router Test Consultee/);
+		const removeCsrf = /name="_csrf" value="([^"]+)"/.exec(removePage.text)?.[1];
+		assert.ok(removeCsrf, 'expected the remove form to carry a CSRF token');
+
+		const response = await agent.post(removeUrl).type('form').send({ _csrf: removeCsrf, reason: 'Added in error' });
+		assert.equal(response.status, 302);
+		const location = response.headers.location;
+		assert.match(
+			location,
+			/\/report\/consultees\?ruleset=england-wales-post-20240430&category=Parish%2C%20town%20and%20community%20councils&exclude=/
+		);
+		assert.match(location, /removed=open/);
+
+		const categoryPage = await agent.get(location);
+		assert.equal(categoryPage.status, 200);
+		// off the included table, into the expandable Removed consultees section
+		assert.match(categoryPage.text, /Removed consultees/);
+		assert.match(categoryPage.text, /Added in error/);
+	});
+
+	test('POST /consultees/:id/report/consultees/remove records the reason and lists the removal with addId', async () => {
 		const agent = request.agent(authDisabledApp);
 		// add a consultee first so there's a hand-added row to remove
 		const addPage = await agent.get(
@@ -488,7 +529,29 @@ describe('manage router wiring', () => {
 			.send({ _csrf: csrf, name: 'Router Test Consultee', reason: 'Adjacent landowner' });
 		const removeUrl =
 			added.headers.location.replace(/#.*$/, '').replace('/report/consultees?', '/report/consultees/remove?') +
-			'&added=0';
+			`&addId=${encodeURIComponent(routerTestConsulteeId)}`;
+
+		const response = await agent.post(removeUrl).type('form').send({ _csrf: csrf, reason: '' });
+		assert.equal(response.status, 200);
+		assert.match(response.text, /There is a problem/);
+		assert.match(response.text, /Enter a reason for removing this consultee(?!\.)/);
+	});
+
+	test('POST /consultees/:id/report/consultees/remove re-renders with an error when the reason is blank', async () => {
+		const agent = request.agent(authDisabledApp);
+		const page = await agent.get(
+			`/consultees/${homePageTestCaseId}/report/consultees/add?ruleset=england-wales-post-20240430&category=Parish%2C%20town%20and%20community%20councils`
+		);
+		const csrf = /name="_csrf" value="([^"]+)"/.exec(page.text)?.[1];
+		const added = await agent
+			.post(
+				`/consultees/${homePageTestCaseId}/report/consultees/add?ruleset=england-wales-post-20240430&category=Parish%2C%20town%20and%20community%20councils`
+			)
+			.type('form')
+			.send({ _csrf: csrf, name: 'Router Test Consultee', reason: 'Adjacent landowner' });
+		const removeUrl =
+			added.headers.location.replace(/#.*$/, '').replace('/report/consultees?', '/report/consultees/remove?') +
+			`&added=0`;
 
 		const response = await agent.post(removeUrl).type('form').send({ _csrf: csrf, reason: '' });
 		assert.equal(response.status, 200);

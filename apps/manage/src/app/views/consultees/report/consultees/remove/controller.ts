@@ -44,9 +44,10 @@ interface RemoveConsulteeContext {
 /**
  * The case/ruleset/category and consultees a "Remove consultee" request targets: each `?match=`
  * is a ruleset match's feature id (resolved by running the ruleset - every one must be in this
- * category and not already removed) and each `?added=` an index into the `add` params. A bulk
- * removal from the category page's checkboxes arrives the same way, just with the params
- * repeated - or, when that page's Select all box submits it (which only happens without JS, as
+ * category and not already removed), each `?addId=` an ID-bearing hand-added consultee's stable id,
+ * and each legacy `?added=` an index into the `add` params. A bulk removal from the category
+ * page's checkboxes arrives the same way, just with the params repeated - or, when that page's
+ * Select all box submits it (which only happens without JS, as
  * consultee-select.js strips its name), a `?select-all=` that means every listed consultee.
  * No targets at all is the bulk form's own missed selection - "Remove selected consultees" with nothing
  * ticked - so the request goes back to the category page for it to flag (`error=select`), a
@@ -69,9 +70,10 @@ async function removeConsulteeContext(
 	const category = firstQueryValue(query.category);
 	const selection = consulteeSelection(query);
 	const matchIds = queryValues(query.match);
-	const addedValues = queryValues(query.added);
+	const addedIds = queryValues(query.addId);
+	const addedIndexes = queryValues(query.added);
 	const selectAll = queryValues(query['select-all']).length > 0;
-	if (!selectAll && matchIds.length === 0 && addedValues.length === 0) {
+	if (!selectAll && matchIds.length === 0 && addedIds.length === 0 && addedIndexes.length === 0) {
 		res.redirect(`${consulteesUrl(caseId, ruleset.id, category, selection)}&error=select`);
 		return undefined;
 	}
@@ -131,7 +133,7 @@ async function removeConsulteeContext(
 		}
 	}
 
-	if (addedValues.length > 0 || selectAll) {
+	if (addedIds.length > 0 || addedIndexes.length > 0 || selectAll) {
 		// the match path's resolved project answers this too - the summary lookup only runs when
 		// the removal is hand-added consultees alone (which also skips the ruleset run)
 		const project =
@@ -141,12 +143,23 @@ async function removeConsulteeContext(
 			return undefined;
 		}
 		resolvedCaseId = project.id;
-		// select-all wants every add the category page listed - the ones in this category only
-		const wantedAddedValues = selectAll
+		for (const value of addedIds) {
+			const add = selection.adds.find((add) => add.id === value);
+			if (!add?.id || add.category !== category) {
+				res.status(404).render('views/errors/404.njk', { pageHeading: 'Page not found' });
+				return undefined;
+			}
+			targets.push({
+				target: { addId: add.id },
+				name: add.name,
+				identified: [addedConsulteeReason(add)]
+			});
+		}
+		const wantedAddedIndexes = selectAll
 			? selection.adds.flatMap((add, index) => (add.category === category ? [String(index)] : []))
-			: addedValues;
-		for (const value of wantedAddedValues) {
-			// Number('') is 0 - a missing param must not read as index 0 (queryValues drops blanks)
+			: addedIndexes;
+		for (const value of wantedAddedIndexes) {
+			// Number('') is 0, but queryValues has already dropped blank params.
 			const addedIndex = Number(value);
 			const add = Number.isInteger(addedIndex) ? selection.adds[addedIndex] : undefined;
 			if (!add || add.category !== category) {
@@ -154,7 +167,7 @@ async function removeConsulteeContext(
 				return undefined;
 			}
 			targets.push({
-				target: { addedIndex },
+				target: add.id ? { addId: add.id } : { addedIndex },
 				name: add.name,
 				identified: [addedConsulteeReason(add)]
 			});
@@ -269,17 +282,24 @@ export function buildReportConsulteeRemoveSubmit(
 		// removal, and each hand-added consultee's `add` param is dropped alongside it
 		const removed = [
 			...selection.removed,
-			...context.targets.map(({ target, name }) => ({
-				...('matchId' in target ? { id: target.matchId } : {}),
-				category,
-				name,
-				reason
-			}))
+			...context.targets.map(({ target, name }) => {
+				const id = 'matchId' in target ? target.matchId : 'addId' in target ? target.addId : undefined;
+				return {
+					...(id ? { id } : {}),
+					...('addId' in target ? { addedByHand: true as const } : {}),
+					category,
+					name,
+					reason
+				};
+			})
 		];
-		const droppedAdds = new Set(
+		const droppedAddIds = new Set(context.targets.flatMap(({ target }) => ('addId' in target ? [target.addId] : [])));
+		const droppedAddedIndexes = new Set(
 			context.targets.flatMap(({ target }) => ('addedIndex' in target ? [target.addedIndex] : []))
 		);
-		const adds = selection.adds.filter((_, index) => !droppedAdds.has(index));
+		const adds = selection.adds.filter((add, index) =>
+			add.id ? !droppedAddIds.has(add.id) : !droppedAddedIndexes.has(index)
+		);
 		const nextUrl = consulteesUrl(caseId, ruleset.id, category, { ...selection, removed, adds });
 		if (!fitsInReportUrl(nextUrl)) {
 			return res.render(
