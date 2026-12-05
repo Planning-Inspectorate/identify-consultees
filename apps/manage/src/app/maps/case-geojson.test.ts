@@ -285,7 +285,7 @@ describe('buildCaseMapConfig with a search area', () => {
 				{ id: 'FOUND', category: 'Railways', name: 'Network Rail' },
 				{ id: 'far', category: 'Railways', name: 'Far Railway' },
 				{ id: 'far', category: 'Railways', name: 'Far Railway' },
-				// another category's
+				// another category's, and one with no id (a link from before ids were kept)
 				{
 					id: 'other',
 					category: 'Hospitals operated by NHS trusts and NHS foundation trusts (England)',
