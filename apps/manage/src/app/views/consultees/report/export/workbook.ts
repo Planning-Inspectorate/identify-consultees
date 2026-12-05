@@ -429,7 +429,7 @@ function groupTabs(report: ReportExport, config: ReportConfig): Map<GroupTab, Gr
 		matchRow(match);
 	}
 	for (const add of report.added) {
-		// one from before additions had to be real consultees may have no stored row
+		// legacy additions could have no stored row
 		const record = add.id ? report.records.get(add.id) : undefined;
 		const tab = tabForCategory(add.category, report.ruleset);
 		rows.get(tab)!.push(

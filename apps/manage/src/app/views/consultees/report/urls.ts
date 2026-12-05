@@ -37,7 +37,7 @@ export interface RemovedConsultee {
 	/** The removed consultee's stable id, when one was available. */
 	id?: string;
 	/** A removal that only dropped a hand-added entry; its id must not exclude a ruleset result. */
-	addedByHand?: true;
+	removedAddition?: true;
 	/** The category it was removed from - the page whose Removed consultees section lists it. */
 	category: string;
 	name: string;
@@ -67,7 +67,7 @@ export function removedConsultees(value: unknown): RemovedConsultee[] {
 /** A selection entry's fields - an add's and a removal's are the same. */
 interface SelectionEntry {
 	id?: string;
-	addedByHand?: true;
+	removedAddition?: true;
 	category: string;
 	name: string;
 	reason: string;
@@ -93,7 +93,7 @@ function parseEntry(raw: string): SelectionEntry | null | undefined {
 	}
 	return {
 		...(typeof i === 'string' && i !== '' ? { id: i } : {}),
-		...(a === '1' ? { addedByHand: true } : {}),
+		...(a === '1' ? { removedAddition: true } : {}),
 		category: c,
 		name: n,
 		reason: typeof r === 'string' ? r : ''
@@ -107,7 +107,7 @@ export function addedMatchIds(adds: readonly AddedConsultee[]): Set<string> {
 
 /** The consultee_area ids a removal list excludes, as a Set for `has()` lookups. */
 export function excludedMatchIds(removed: readonly RemovedConsultee[]): Set<string> {
-	return new Set(removed.flatMap((removal) => (removal.id && !removal.addedByHand ? [removal.id] : [])));
+	return new Set(removed.flatMap((removal) => (removal.id && !removal.removedAddition ? [removal.id] : [])));
 }
 
 /** The excluded consultee_area ids on the request - see removedConsultees for the param shapes. */
@@ -147,7 +147,7 @@ function encodeEntry(entry: SelectionEntry): string {
 	}
 	return encodeSelectionEntry({
 		...(entry.id ? { i: entry.id } : {}),
-		...(entry.addedByHand ? { a: '1' } : {}),
+		...(entry.removedAddition ? { a: '1' } : {}),
 		c: entry.category,
 		n: entry.name,
 		r: entry.reason
@@ -199,7 +199,7 @@ const entryFields = (entry: SelectionEntry): string[] => [
 	entry.category,
 	entry.name,
 	entry.reason,
-	entry.addedByHand ? 'add' : ''
+	entry.removedAddition ? 'add' : ''
 ];
 
 export function encodeCompactSelection(selection: ConsulteeSelection): string {
@@ -212,11 +212,11 @@ function compactEntry(fields: unknown, bareIdAllowed: boolean): SelectionEntry |
 	if (!Array.isArray(fields) || !fields.every((field) => typeof field === 'string')) {
 		return undefined;
 	}
-	const [id, category, name, reason = '', addedByHand] = fields as string[];
+	const [id, category, name, reason = '', removedAddition] = fields as string[];
 	if (category && name) {
 		return {
 			...(id ? { id } : {}),
-			...(addedByHand === 'add' ? { addedByHand: true as const } : {}),
+			...(removedAddition === 'add' ? { removedAddition: true as const } : {}),
 			category,
 			name,
 			reason

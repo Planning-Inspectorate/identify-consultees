@@ -257,7 +257,7 @@ export interface CaseMapConfig {
 	bufferGeojson?: GeoJsonFeatureCollection;
 	/**
 	 * The add/remove consultee pages' URLs, for a selected consultee's map panel link - an
-	 * identified feature's `removeTarget` (`match=` or `added=`) completes `removeUrl`; a
+	 * identified feature's `removeTarget` (`match=` or `addId=`) completes `removeUrl`; a
 	 * nearby-only one's `&name=` completes `addUrl`. Category pages only.
 	 */
 	consulteeActions?: { addUrl: string; removeUrl: string };

@@ -286,7 +286,7 @@ export function buildReportConsulteeRemoveSubmit(
 				const id = 'matchId' in target ? target.matchId : 'addId' in target ? target.addId : undefined;
 				return {
 					...(id ? { id } : {}),
-					...('addId' in target ? { addedByHand: true as const } : {}),
+					...('addId' in target ? { removedAddition: true as const } : {}),
 					category,
 					name,
 					reason

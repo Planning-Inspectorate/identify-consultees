@@ -142,7 +142,7 @@ const manifest = {};
  *   consultee's link appends `&name=<its name>`
  * @param {string} [options.removeUrl] - the "Remove consultee" page; an
  *   identified consultee's link appends `&<its removeTarget>` (`match=` or
- *   `added=`, as the category page's table rows target it)
+ *   `addId=`, as the category page's table rows target ID-bearing additions)
  * @returns {object} PluginDescriptor for InteractiveMap's `plugins` option, with
  *   a `wire(map, interactPlugin)` helper connecting the details panel
  */

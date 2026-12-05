@@ -62,11 +62,11 @@ const removalJson = (
 	reason: string,
 	id?: string,
 	category = 'Parish, town and community councils',
-	addedByHand = false
+	removedAddition = false
 ) =>
 	JSON.stringify({
 		...(id ? { i: id } : {}),
-		...(addedByHand ? { a: '1' } : {}),
+		...(removedAddition ? { a: '1' } : {}),
 		c: category,
 		n: name,
 		r: reason

@@ -78,7 +78,7 @@ describe('report url helpers', () => {
 			removed: [
 				{
 					id: 'm-1',
-					addedByHand: true as const,
+					removedAddition: true as const,
 					category: 'Parish, town and community councils',
 					name: 'A Consultee',
 					reason: 'not needed'
@@ -186,7 +186,7 @@ describe('report url helpers', () => {
 				{ id: 'm-1', category: 'Parish, town and community councils', name: 'A Consultee', reason: 'not needed' },
 				{
 					id: 'a-1',
-					addedByHand: true as const,
+					removedAddition: true as const,
 					category: 'Parish, town and community councils',
 					name: 'Hand Added',
 					reason: 'duplicate'
@@ -370,7 +370,7 @@ describe('a long selection, in one compact param', () => {
 				{ id: 'bare-id', category: '', name: '', reason: '' },
 				{
 					id: randomUUID(),
-					addedByHand: true as const,
+					removedAddition: true as const,
 					category: parish,
 					name: 'Typed Parish',
 					reason: 'Added by mistake'
