@@ -737,6 +737,25 @@ def test_a_site_past_the_point_limit_is_screened_with_its_holes_filled_in(connec
     assert TEST_AREA_ID in _ids(_matched(covered.consultees))
 
 
+def test_a_site_with_an_island_in_a_hole_is_screened_once_its_holes_are_filled_in(connection_params, areas):
+    # an island of the site inside one of its holes - valid as sent, but once the hole is filled in
+    # the island overlaps it, which Reduce refuses (error 24144) unless the site is made valid first.
+    # 9 of 278 real boundaries were like this, Lower Thames Crossing and Heathrow West among them
+    areas(AREA_IN_THE_HOLE)
+    rules = [_rule(buffer_metres=0)]
+    # in the hole, but away from the area in it - so only filling the hole puts that area in the site
+    island = "((0.006 0.006, 0.008 0.006, 0.008 0.008, 0.006 0.008, 0.006 0.006))"
+    site = (
+        "MULTIPOLYGON(((0 0, 0.02 0, 0.02 0.02, 0 0.02, 0 0), "
+        f"(0.005 0.005, 0.005 0.015, 0.015 0.015, 0.015 0.005, 0.005 0.005)), {island})"
+    )
+
+    for limit, screened_as in ((12, "outline"), (0, "simplifiedOutline")):
+        filled = screen(connection_params, site, rules, 100, bounding_box_above_points=limit)
+        assert filled.site_screened_as == screened_as
+        assert TEST_AREA_ID in _ids(_matched(filled.consultees))
+
+
 def test_a_site_sent_as_a_geometry_collection_has_its_holes_filled_in_too(connection_params, areas):
     # the web app sends the site's stored simplified copy, which for a multipolygon with holes can be
     # a collection - EN0210007's was six polygons with 177 holes, and three points
