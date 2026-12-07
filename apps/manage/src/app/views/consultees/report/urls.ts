@@ -34,11 +34,10 @@ export function queryValues(value: unknown): string[] {
 
 /** A consultee removed on a category's Change page, with the reason given for removing it. */
 export interface RemovedConsultee {
-	/**
-	 * The excluded ruleset match's feature id - absent when a hand-added consultee was removed
-	 * (that removal drops the `add` param instead, so there is no match to exclude).
-	 */
+	/** The removed consultee's stable id, when one was available. */
 	id?: string;
+	/** A removal that only dropped a hand-added entry; its id must not exclude a ruleset result. */
+	removedAddition?: true;
 	/** The category it was removed from - the page whose Removed consultees section lists it. */
 	category: string;
 	name: string;
@@ -48,10 +47,11 @@ export interface RemovedConsultee {
 
 /**
  * The consultee removals on the request: each `exclude` param is a small JSON object
- * (`{"i":matchId,"c":category,"n":name,"r":reason}`, base64url-encoded - see ENCODED_JSON) - one
- * param per entry so a removal and its reason can't drift out of step, and encoded JSON so any
- * name/reason text survives a query string unambiguously. A bare `exclude=<id>` value (a link predating reasons, or the static
- * map's) still excludes that match but has nothing to list in a Removed consultees section.
+ * (`{"i":id,"a":"1","c":category,"n":name,"r":reason}`, with `a` only for a dropped hand-added
+ * entry, base64url-encoded - see ENCODED_JSON) - one param per entry so a removal and its reason
+ * can't drift out of step, and encoded JSON so any name/reason text survives a query string
+ * unambiguously. A bare `exclude=<id>` value (a link predating reasons, or the static map's)
+ * still excludes that match but has nothing to list in a Removed consultees section.
  * Malformed or incomplete entries are ignored rather than failing the page.
  */
 export function removedConsultees(value: unknown): RemovedConsultee[] {
@@ -67,6 +67,7 @@ export function removedConsultees(value: unknown): RemovedConsultee[] {
 /** A selection entry's fields - an add's and a removal's are the same. */
 interface SelectionEntry {
 	id?: string;
+	removedAddition?: true;
 	category: string;
 	name: string;
 	reason: string;
@@ -86,12 +87,13 @@ function parseEntry(raw: string): SelectionEntry | null | undefined {
 	if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
 		return undefined;
 	}
-	const { i, c, n, r } = parsed as { i?: unknown; c?: unknown; n?: unknown; r?: unknown };
+	const { i, c, n, r, a } = parsed as { i?: unknown; c?: unknown; n?: unknown; r?: unknown; a?: unknown };
 	if (typeof c !== 'string' || c === '' || typeof n !== 'string' || n === '') {
 		return null;
 	}
 	return {
 		...(typeof i === 'string' && i !== '' ? { id: i } : {}),
+		...(a === '1' ? { removedAddition: true } : {}),
 		category: c,
 		name: n,
 		reason: typeof r === 'string' ? r : ''
@@ -105,7 +107,7 @@ export function addedMatchIds(adds: readonly AddedConsultee[]): Set<string> {
 
 /** The consultee_area ids a removal list excludes, as a Set for `has()` lookups. */
 export function excludedMatchIds(removed: readonly RemovedConsultee[]): Set<string> {
-	return new Set(removed.flatMap((removal) => (removal.id ? [removal.id] : [])));
+	return new Set(removed.flatMap((removal) => (removal.id && !removal.removedAddition ? [removal.id] : [])));
 }
 
 /** The excluded consultee_area ids on the request - see removedConsultees for the param shapes. */
@@ -114,11 +116,11 @@ export function excludedIds(value: unknown): Set<string> {
 }
 
 /**
- * A consultee added by hand on a category's Change page: one the nearby search found (the typed
- * name matched it, so it has an area to map), or one by any other name (a table row only).
+ * A consultee added by hand on a category's Change page: one matched to reference data, with an
+ * area to map, or a hand added name-only entry carried by an older URL.
  */
 export interface AddedConsultee {
-	/** The matched nearby consultee's consultee_area id - absent for any other name. */
+	/** The matched consultee's consultee_area id - absent for a name-only addition. */
 	id?: string;
 	/** The ruleset category it was added under - the page and check-page count it belongs to. */
 	category: string;
@@ -129,9 +131,8 @@ export interface AddedConsultee {
 
 /**
  * The manually-added consultees on the request: each `add` param is a small JSON object
- * (`{"i":consulteeAreaId,"c":category,"n":name,"r":reason}`, `i` only for a picked nearby
- * consultee; base64url-encoded - see ENCODED_JSON) - one param per entry so they can't drift out
- * of step,
+ * (`{"i":consulteeAreaId,"c":category,"n":name,"r":reason}`, base64url-encoded - see ENCODED_JSON)
+ * - one param per entry so they can't drift out of step,
  * and encoded JSON so any name/reason text survives a query string unambiguously. Malformed or
  * incomplete entries are ignored rather than failing the page.
  */
@@ -146,6 +147,7 @@ function encodeEntry(entry: SelectionEntry): string {
 	}
 	return encodeSelectionEntry({
 		...(entry.id ? { i: entry.id } : {}),
+		...(entry.removedAddition ? { a: '1' } : {}),
 		c: entry.category,
 		n: entry.name,
 		r: entry.reason
@@ -192,7 +194,13 @@ export function fitsInReportUrl(url: string): boolean {
 	return url.length <= MAX_REPORT_URL_LENGTH;
 }
 
-const entryFields = (entry: SelectionEntry): string[] => [entry.id ?? '', entry.category, entry.name, entry.reason];
+const entryFields = (entry: SelectionEntry): string[] => [
+	entry.id ?? '',
+	entry.category,
+	entry.name,
+	entry.reason,
+	entry.removedAddition ? 'add' : ''
+];
 
 export function encodeCompactSelection(selection: ConsulteeSelection): string {
 	const json = JSON.stringify({ x: selection.removed.map(entryFields), a: selection.adds.map(entryFields) });
@@ -204,9 +212,15 @@ function compactEntry(fields: unknown, bareIdAllowed: boolean): SelectionEntry |
 	if (!Array.isArray(fields) || !fields.every((field) => typeof field === 'string')) {
 		return undefined;
 	}
-	const [id, category, name, reason = ''] = fields as string[];
+	const [id, category, name, reason = '', removedAddition] = fields as string[];
 	if (category && name) {
-		return { ...(id ? { id } : {}), category, name, reason };
+		return {
+			...(id ? { id } : {}),
+			...(removedAddition === 'add' ? { removedAddition: true as const } : {}),
+			category,
+			name,
+			reason
+		};
 	}
 	return bareIdAllowed && id && !name ? { id, category: '', name: '', reason: '' } : undefined;
 }
@@ -416,13 +430,13 @@ export function addConsulteeSuggestionsUrl(
 
 /**
  * The consultee a Change page row's Remove link targets: a ruleset match by feature id, or a
- * hand-added consultee by its index in the `add` params.
+ * hand-added consultee by its stable id, or its index for a hand-added entry with no id.
  */
-export type RemovalTarget = { matchId: string } | { addedIndex: number };
+export type RemovalTarget = { matchId: string } | { addId: string } | { addedIndex: number };
 
 /**
  * The "Remove consultee" page with no target yet - the category map's feature Remove links add
- * `&match=` or `&added=` to it, as the table rows' Remove links do.
+ * `&match=`, `&addId=` or `&added=` to it, as the table rows' Remove links do.
  */
 export function removeConsulteePageUrl(
 	caseId: string,
@@ -435,7 +449,7 @@ export function removeConsulteePageUrl(
 
 /**
  * The "Remove consultee" form on a category page - posts back to the same URL with the reason.
- * Several targets (a bulk removal) ride along as repeated `match`/`added` params.
+ * Several targets (a bulk removal) ride along as repeated `match`/`addId`/`added` params.
  */
 export function removeConsulteeUrl(
 	caseId: string,
@@ -445,9 +459,11 @@ export function removeConsulteeUrl(
 	selection: ConsulteeSelection = NO_SELECTION
 ): string {
 	const targetParam = (Array.isArray(target) ? target : [target])
-		.map((t) =>
-			'matchId' in t ? `&match=${encodeURIComponent(t.matchId)}` : `&added=${encodeURIComponent(String(t.addedIndex))}`
-		)
+		.map((t) => {
+			if ('matchId' in t) return `&match=${encodeURIComponent(t.matchId)}`;
+			if ('addId' in t) return `&addId=${encodeURIComponent(t.addId)}`;
+			return `&added=${encodeURIComponent(String(t.addedIndex))}`;
+		})
 		.join('');
 	return reportPageUrl(caseId, 'report/consultees/remove', rulesetId, selection, categoryParam(category) + targetParam);
 }
@@ -455,7 +471,7 @@ export function removeConsulteeUrl(
 /**
  * The bare "Remove consultee" path a category page's bulk form submits to: a GET form replaces
  * its action's query string with its fields, so ruleset, category, the selection and the
- * checked `match`/`added` targets all travel as inputs rather than in this URL.
+ * checked `match`/`addId`/`added` targets all travel as inputs rather than in this URL.
  */
 export function bulkRemoveConsulteeUrl(caseId: string): string {
 	return `/consultees/${encodeURIComponent(caseId)}/report/consultees/remove`;
@@ -474,8 +490,7 @@ export function selectionParams(selection: ConsulteeSelection): { name: string; 
 
 /**
  * The static map for one category's visible (non-excluded) matches, with the nearby consultees
- * added by hand (`include`) drawn as identified - consultees added by name alone
- * have no area to map.
+ * added by hand (`include`) drawn as identified - legacy name-only additions have no area to map.
  */
 export function categoryStaticMapUrl(
 	caseId: string,

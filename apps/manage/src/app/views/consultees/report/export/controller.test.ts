@@ -70,7 +70,10 @@ function serviceWith(
 				}
 				// each consultee's display geometry
 				if (text.includes('AS tolerance')) {
-					return [identifiedParish, pickedParish, nearbyParish].map((id) => ({ id, geometryWkt: 'POINT(-1.5 52.5)' }));
+					return [identifiedParish, pickedParish, nearbyParish].map((id) => ({
+						id,
+						geometryWkt: 'POINT(-1.5 52.5)'
+					}));
 				}
 				return projectRows;
 			}),
@@ -198,6 +201,8 @@ describe('report download', () => {
 		assert.ok(!parish.includes('Parish 2') && !parish.includes('Parish 4'));
 		assert.ok(!parish.some((line) => line.startsWith('The consultee areas could not be drawn')));
 		const landowner = pdfTextLines(Buffer.from(files['maps/02 Landowner.pdf']));
+		assert.ok(landowner.includes('Typed Landowner'));
+		assert.ok(landowner.includes('Owns the access road'));
 		assert.ok(landowner.includes('Manually added - not on the map'));
 
 		// the map draws the identified parish and the picked one - the nearby-only one's area is never

@@ -49,8 +49,8 @@ function parishMatchRow(id = matchId, consultee = 'Little Snoring Parish Council
 
 // `query.add`/`query.exclude` hold the raw param values (Express has already decoded them);
 // expected URLs hold the encoded forms
-const addJson = (name: string, reason = '', category = 'Parish, town and community councils') =>
-	JSON.stringify({ c: category, n: name, r: reason });
+const addJson = (name: string, reason = '', category = 'Parish, town and community councils', id?: string) =>
+	JSON.stringify({ ...(id ? { i: id } : {}), c: category, n: name, r: reason });
 
 const parishQuery = { ruleset: 'england-wales-post-20240430', category: 'Parish, town and community councils' };
 const categoryUrl = `/consultees/${realProjectId}/report/consultees?ruleset=england-wales-post-20240430&category=Parish%2C%20town%20and%20community%20councils`;
@@ -358,6 +358,104 @@ describe('add a consultee page', () => {
 		);
 	});
 
+	it('adds a removed consultee identified by a condition and found nearby back as ruleset-identified', async () => {
+		const identifiedAndNearby = {
+			...parishMatchRow(),
+			reasons: [{ type: 'condition' as const, conditionId: 'b_host_parish_town_community_councils' }, ...nearby]
+		};
+		const runner = rulesetRunnerReturning([identifiedAndNearby, ...RUN.slice(1)]);
+		const res = await submit(
+			{ name: 'Little Snoring Parish Council', reason: 'Removed by mistake' },
+			removedQuery,
+			runner
+		);
+
+		assert.strictEqual(
+			res.redirect.mock.calls[0].arguments[0],
+			`${consulteesUrl(realProjectId, 'england-wales-post-20240430', 'Parish, town and community councils', {
+				removed: [{ id: otherRemoval.i, category: otherRemoval.c, name: otherRemoval.n, reason: otherRemoval.r }],
+				adds: []
+			})}#consultees`
+		);
+	});
+
+	it('does not guess that an ID-less removal matches an already identified consultee', async () => {
+		const handAddedRemoval = JSON.stringify({
+			c: 'Parish, town and community councils',
+			n: 'Little Snoring Parish Council',
+			r: 'Old report link'
+		});
+		const res = await submit(
+			{ name: 'Little Snoring Parish Council', reason: 'Removed by mistake' },
+			{ ...parishQuery, exclude: handAddedRemoval }
+		);
+
+		assert.strictEqual(res.redirect.mock.callCount(), 0);
+		assert.strictEqual(
+			viewModelOf(res).addForm.nameError.text,
+			'Little Snoring Parish Council is already listed in Parish, town and community councils'
+		);
+	});
+
+	it('adds back a removed nearby consultee and clears its recorded hand-added removal', async () => {
+		const removal = JSON.stringify({
+			i: nearbyId,
+			c: 'Parish, town and community councils',
+			n: 'Barton',
+			r: 'Added in error',
+			a: '1'
+		});
+		const res = await submit(
+			{ name: 'Barton (South Cambridgeshire)', reason: 'Affected by construction' },
+			{ ...parishQuery, exclude: removal }
+		);
+
+		assert.strictEqual(
+			res.redirect.mock.calls[0].arguments[0],
+			`${categoryUrl}&add=${urlParam(
+				JSON.stringify({
+					i: nearbyId,
+					c: 'Parish, town and community councils',
+					n: 'Barton',
+					r: 'Affected by construction'
+				})
+			)}#consultees`
+		);
+	});
+
+	it('keeps an old ID-less removal and adds a nearby-only consultee by id', async () => {
+		const handAddedRemoval = JSON.stringify({
+			c: 'Parish, town and community councils',
+			n: 'Barton',
+			r: 'Old report link'
+		});
+		const res = await submit(
+			{ name: 'Barton (South Cambridgeshire)', reason: 'Affected by construction' },
+			{ ...parishQuery, exclude: handAddedRemoval }
+		);
+
+		assert.strictEqual(
+			res.redirect.mock.calls[0].arguments[0],
+			`${consulteesUrl(realProjectId, 'england-wales-post-20240430', 'Parish, town and community councils', {
+				removed: [
+					{
+						category: 'Parish, town and community councils',
+						name: 'Barton',
+						reason: 'Old report link'
+					}
+				],
+				adds: [
+					{
+						id: nearbyId,
+						category: 'Parish, town and community councils',
+						name: 'Barton',
+						reason: 'Affected by construction'
+					}
+				]
+			})}#consultees`
+		);
+	});
+
 	it('stops suggesting a nearby consultee once it has been added', async () => {
 		const res = rendering();
 		const added = JSON.stringify({ i: nearbyId, c: 'Parish, town and community councils', n: 'Barton', r: 'r' });
@@ -379,6 +477,20 @@ describe('add a consultee page', () => {
 			res.redirect.mock.calls[0].arguments[0],
 			`${categoryUrl}&add=${urlParam(JSON.stringify({ i: '99999999-9999-9999-9999-999999999999', c: 'Parish, town and community councils', n: 'Christleton', r: 'Borders the site' }))}#consultees`
 		);
+	});
+
+	it('records a nearby-only ruleset result as an addition, not as already identified', async () => {
+		const res = await submit({ name: 'Barton (South Cambridgeshire)', reason: 'Affected by construction' });
+
+		const expectedAdd = urlParam(
+			JSON.stringify({
+				i: nearbyId,
+				c: 'Parish, town and community councils',
+				n: 'Barton',
+				r: 'Affected by construction'
+			})
+		);
+		assert.strictEqual(res.redirect.mock.calls[0].arguments[0], `${categoryUrl}&add=${expectedAdd}#consultees`);
 	});
 
 	it('adds the one of a shared name its suggestion names, typed any of the ways a label reads', async () => {
@@ -432,6 +544,21 @@ describe('add a consultee page', () => {
 		assert.match(viewModelOf(stale).addForm.nameError.text, /There is more than one Middleton/);
 	});
 
+	it('refuses a name already present as a hand-added addition without an id', async () => {
+		const handAdded = JSON.stringify({
+			c: 'Parish, town and community councils',
+			n: 'Barton',
+			r: 'Old report link'
+		});
+		const res = await submit({ name: 'Barton', reason: 'r' }, { ...parishQuery, add: handAdded });
+
+		assert.strictEqual(res.redirect.mock.callCount(), 0);
+		assert.strictEqual(
+			viewModelOf(res).addForm.nameError.text,
+			'Barton is already listed in Parish, town and community councils'
+		);
+	});
+
 	it("refuses an addition that would make the report's link too long, on its form", async () => {
 		const reason = randomBytes(6_000).toString('base64');
 		const res = await submit({ name: 'Christleton', reason });
@@ -468,7 +595,12 @@ describe('add a consultee page', () => {
 	});
 
 	it('adds a consultee from the reference data that is not nearby, by its id, after the earlier adds', async () => {
-		const earlier = addJson('First Test Consultee', 'First reason');
+		const earlier = addJson(
+			'First Test Consultee',
+			'First reason',
+			'Parish, town and community councils',
+			'77777777-7777-7777-7777-777777777777'
+		);
 		const res = await submit(
 			{ name: 'mr  smith', reason: 'Owns the access road' },
 			{ ...parishQuery, exclude: matchId, add: earlier }
@@ -556,7 +688,7 @@ describe('add a consultee page', () => {
 
 		const added = await submit(
 			{ name: 'Mr Smith', reason: 'r' },
-			{ ...parishQuery, add: addJson('MR SMITH', 'first time') }
+			{ ...parishQuery, add: addJson('MR SMITH', 'first time', parishQuery.category, storedId) }
 		);
 		assert.strictEqual(
 			viewModelOf(added).addForm.nameError.text,

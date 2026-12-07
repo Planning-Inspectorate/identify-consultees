@@ -429,7 +429,7 @@ function groupTabs(report: ReportExport, config: ReportConfig): Map<GroupTab, Gr
 		matchRow(match);
 	}
 	for (const add of report.added) {
-		// one from before additions had to be real consultees may have no stored row
+		// hand-added additions could have no stored row
 		const record = add.id ? report.records.get(add.id) : undefined;
 		const tab = tabForCategory(add.category, report.ruleset);
 		rows.get(tab)!.push(
@@ -458,7 +458,7 @@ function groupTabs(report: ReportExport, config: ReportConfig): Map<GroupTab, Gr
 		// a hand-added consultee removed again - its addition's reason went with it - or a ruleset
 		// match the run no longer finds: listed by name
 		const tab = tabForCategory(removal.category, report.ruleset);
-		const whyIdentified = removal.id ? 'Identified by the ruleset' : 'Manually added';
+		const whyIdentified = removal.id && !removal.removedAddition ? 'Identified by the ruleset' : 'Manually added';
 		rows.get(tab)!.push(
 			sortableRow(
 				{

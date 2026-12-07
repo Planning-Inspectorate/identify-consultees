@@ -376,6 +376,8 @@ describe('report workbook', () => {
 					},
 					// a hand-added one removed again, and a ruleset match the run no longer finds
 					{
+						id: 'h',
+						removedAddition: true,
 						category: 'Hospitals operated by NHS trusts and NHS foundation trusts (England)',
 						name: 'Gone Hospital',
 						reason: 'Closed'
@@ -438,7 +440,13 @@ describe('report workbook', () => {
 			report({
 				removed: [
 					{ id: 'n', category: NEARBY_NSIPS, name: 'Other Wind Farm (EN010002)', reason: 'Withdrawn', match: nsip },
-					{ category: NEARBY_NSIPS, name: 'Added Solar (EN010003)', reason: 'Not relevant' }
+					{
+						id: 's',
+						removedAddition: true,
+						category: NEARBY_NSIPS,
+						name: 'Added Solar (EN010003)',
+						reason: 'Not relevant'
+					}
 				]
 			})
 		);
@@ -621,7 +629,7 @@ tabs:
 					{ category: NEARBY_NSIPS, name: 'Far Highway (TR010099)', reason: 'Shares the access road' }
 				],
 				removed: [
-					{ matchId: 'r', category: 'Parish, town and community councils', name: 'Removed Parish', reason: 'Dissolved' }
+					{ id: 'r', category: 'Parish, town and community councils', name: 'Removed Parish', reason: 'Dissolved' }
 				],
 				accountInfo: { name: 'Test Name 146' }
 			}),

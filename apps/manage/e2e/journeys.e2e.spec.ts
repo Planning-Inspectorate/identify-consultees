@@ -426,7 +426,7 @@ test.describe('manage journeys', () => {
 		// a hand-added consultee's Remove link goes through the same reason page -
 		// its row leaves the Included consultees table and joins Removed consultees instead
 		await page.getByRole('link', { name: 'Remove Second Test Consultee' }).click();
-		await expect(page).toHaveURL(/\/report\/consultees\/remove\?.*added=/);
+		await expect(page).toHaveURL(/\/report\/consultees\/remove\?.*addId=/);
 		await expect(page.getByRole('rowheader', { name: 'Second Test Consultee' })).toBeVisible();
 		await page.getByLabel('Reason for removing').fill('Added in error');
 		await page.getByRole('button', { name: 'Remove consultee' }).click();
@@ -579,6 +579,58 @@ test.describe('manage journeys', () => {
 		await expect(page.getByRole('heading', { level: 1 })).toContainText('Project boundary');
 		await expect(page.getByText(SAMPLE_CASE_NAME).first()).toBeVisible();
 		await expect(page.getByRole('link', { name: 'Back', exact: true })).toBeVisible();
+	});
+
+	test('adding a removed consultee back clears its removal', async ({ page }) => {
+		test.slow();
+		const consultee = E2E_ADDED_CONSULTEES[1];
+		const db = newDatabaseClient(connectionString);
+		try {
+			await deleteE2eAddedConsultees(db);
+			await loadConsulteeAreas(db, { type: 'FeatureCollection', features: E2E_ADDED_CONSULTEES });
+
+			const add = Buffer.from(
+				JSON.stringify({
+					i: consultee.id,
+					c: consultee.properties.consulteeCategory,
+					n: consultee.properties.consultee,
+					r: 'Originally added'
+				})
+			).toString('base64url');
+			const categoryUrl = `/consultees/${SAMPLE_CASE_ID}/report/consultees?ruleset=${SAMPLE_RULESET_ID}&category=Parish%2C+town+and+community+councils&add=${add}`;
+			await page.goto(categoryUrl);
+
+			await page.getByRole('link', { name: `Remove ${consultee.properties.consultee}` }).click();
+			await expect(page).toHaveURL(/\/report\/consultees\/remove\?.*addId=/);
+			await page.getByLabel('Reason for removing').fill('Added in error');
+			await page.getByRole('button', { name: 'Remove consultee' }).click();
+			await expect(page.getByRole('rowheader', { name: consultee.properties.consultee })).toBeVisible();
+			await expect(page.getByText('Added in error')).toBeVisible();
+
+			await page.getByRole('button', { name: 'Add a consultee' }).click();
+			await page.getByLabel('Name', { exact: true }).fill(consultee.properties.consultee);
+			await page.getByLabel('Reason for adding').fill('Needed after all');
+			await page.getByRole('button', { name: 'Add consultee' }).click();
+
+			await expect(page).toHaveURL(/\/report\/consultees\?.*category=Parish.*add=/);
+			await expect(page.getByRole('cell', { name: consultee.properties.consultee, exact: true })).toBeVisible();
+			await expect(page.getByText('Needed after all')).toBeVisible();
+			await expect(page.getByText('Removed consultees', { exact: true })).toHaveCount(0);
+			await expect(page.getByText('Added in error', { exact: true })).toHaveCount(0);
+
+			const selectionUrl = new URL(page.url());
+			expect(selectionUrl.searchParams.getAll('exclude')).toEqual([]);
+			const [restoredAdd] = selectionUrl.searchParams.getAll('add');
+			expect(JSON.parse(Buffer.from(restoredAdd, 'base64url').toString('utf8'))).toEqual({
+				i: consultee.id,
+				c: consultee.properties.consulteeCategory,
+				n: consultee.properties.consultee,
+				r: 'Needed after all'
+			});
+		} finally {
+			await deleteE2eAddedConsultees(db);
+			await db.$disconnect();
+		}
 	});
 
 	test('two parish councils of the same name are offered at once, then listed and mapped apart', async ({ page }) => {

@@ -286,7 +286,10 @@ export async function buildReportZip({
 	// each removed ruleset match as the run found it, so its tab lists it - one the run no longer
 	// finds is listed by name, as a removed hand-added one is
 	const removed = selection.removed.map((removal): RemovedConsultee & { match?: ConsulteeMatch } => {
-		const match = removal.id ? consultees.find((candidate) => candidate.feature.id === removal.id) : undefined;
+		const match =
+			removal.id && !removal.removedAddition
+				? consultees.find((candidate) => candidate.feature.id === removal.id)
+				: undefined;
 		return match ? { ...removal, match } : removal;
 	});
 	const removedMatches = removed.flatMap((removal) => (removal.match ? [removal.match] : []));
