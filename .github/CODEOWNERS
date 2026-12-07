@@ -13,8 +13,9 @@
 .azure/ @Planning-Inspectorate/pins-devops
 infrastructure/pipelines/ @Planning-Inspectorate/pins-devops
 
-# ESLint configuration
-eslint.config.js @Planning-Inspectorate/pins-developer-leads
+# Oxlint configuration
+.oxlintrc.json @Planning-Inspectorate/pins-developer-leads
+scripts/oxlint-plugin-eslint-rules.mjs @Planning-Inspectorate/pins-developer-leads
 
 # Commit lint configuration
 commitlint.config.js @Planning-Inspectorate/pins-developer-leads
