@@ -3,6 +3,7 @@ export interface IdentifiedConsultee {
 	name: string;
 	/** Every consultee name in the category - the page shows the first few, then "Show more". */
 	names: string[];
+	total: number;
 	changeUrl: string;
 }
 
@@ -13,6 +14,7 @@ export interface IdentifiedConsultee {
 export interface ConsulteeGroup {
 	/** The group's heading - an export tab's name, spelled out for Nearby NSIPs. */
 	name: string;
+	total: number;
 	consultees: IdentifiedConsultee[];
 }
 

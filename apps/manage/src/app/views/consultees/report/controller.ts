@@ -67,6 +67,7 @@ export function groupedConsultees(
 	const row = (category: string): IdentifiedConsultee => ({
 		name: categoryDisplayName(category),
 		names: names.get(category) ?? [],
+		total: names.get(category)?.length ?? 0,
 		changeUrl: consulteesUrl(caseId, ruleset.id, category, selection)
 	});
 	const byGroup = new Map<string, IdentifiedConsultee[]>();
@@ -79,7 +80,15 @@ export function groupedConsultees(
 		byGroup.set(group, [...(byGroup.get(group) ?? []), row(category)]);
 	}
 	return [NEARBY_NSIPS, ...GROUP_TABS.filter((tab) => tab !== NEARBY_NSIPS)]
-		.map((tab) => ({ name: categoryDisplayName(tab), consultees: byGroup.get(tab) ?? [] }))
+		.map((tab) => {
+			const consultees = byGroup.get(tab);
+			const total = consultees?.reduce((sum, consulteeGroup) => sum + consulteeGroup.total, 0) ?? 0;
+			return {
+				name: categoryDisplayName(tab),
+				total,
+				consultees: consultees ?? []
+			};
+		})
 		.filter((group) => group.consultees.length > 0);
 }
 

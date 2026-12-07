@@ -251,7 +251,7 @@ describe('consultee report check page', () => {
 		assert.ok(viewModel.generateReportUrl.includes(`add=${urlParam(parishAdd)}`));
 	});
 
-	it('should list the first five names and put the rest behind "Show more"', async () => {
+	it('should list the first five names and put the rest behind "Show X more"', async () => {
 		const nunjucks = configureNunjucks();
 		const mockRes = {
 			status: mock.fn(() => mockRes),
@@ -274,16 +274,16 @@ describe('consultee report check page', () => {
 
 		// all twelve names are in the row - the first five listed, the rest inside the details
 		const html = mockRes.render.mock.calls[0].result;
-		assert.match(html, /Show more/);
+		assert.match(html, /Show all 12 consultees/);
 		// the open state's "Show less" is the same summary moved below the list (see
 		// .pins-show-more in style.scss) - both labels ship inside the one summary
 		assert.match(html, /class="govuk-details pins-show-more"/);
 		assert.match(html, /pins-show-more__less">Show less/);
 		assert.strictEqual(html.match(/<li>Parish Council \d+<\/li>/g)?.length, 12);
-		const shown = html.slice(0, html.indexOf('Show more'));
+		const shown = html.slice(0, html.indexOf('Show all 12 consultees'));
 		assert.match(shown, /<li>Parish Council 5<\/li>/);
 		assert.doesNotMatch(shown, /Parish Council 6/);
-		const details = html.slice(html.indexOf('Show more'), html.indexOf('</details>'));
+		const details = html.slice(html.indexOf('Show all 12 consultees'), html.indexOf('</details>'));
 		assert.match(details, /<li>Parish Council 12<\/li>/);
 	});
 
@@ -321,11 +321,12 @@ describe('consultee report check page', () => {
 		assert.deepStrictEqual(
 			groupedConsultees(ruleset, realProjectId, [], none, true).map((group) => [
 				group.name,
-				group.consultees.map((row) => [row.name, row.names])
+				group.total,
+				group.consultees.map((row) => [row.name, row.names, row.total])
 			]),
 			[
-				['National infrastructure projects', [['National infrastructure projects', []]]],
-				['Administrative boundaries', [['Parish, town and community councils', []]]]
+				['National infrastructure projects', 0, [['National infrastructure projects', [], 0]]],
+				['Administrative boundaries', 0, [['Parish, town and community councils', [], 0]]]
 			]
 		);
 		const nearbyNsip = {
@@ -338,6 +339,7 @@ describe('consultee report check page', () => {
 			{
 				name: 'National infrastructure projects',
 				names: ['Neighbour (EN010200)'],
+				total: 1,
 				changeUrl:
 					'/consultees/44444444-4444-4444-4444-444444444444/report/consultees?ruleset=test-ruleset&category=NSIPs'
 			}
@@ -347,6 +349,64 @@ describe('consultee report check page', () => {
 			!groupedConsultees(ruleset, realProjectId, [], none).some(
 				(group) => group.name === 'National infrastructure projects'
 			)
+		);
+	});
+
+	it('should list the totals for each group and category', () => {
+		const ruleset = {
+			id: 'test-ruleset',
+			name: 'Test',
+			rules: [
+				{
+					id: 'a',
+					name: 'a',
+					group: 'Administative boundaries',
+					categories: ['Parish, town and community councils', 'District Councils (Lower Tier Authorities)']
+				}
+			]
+		} as unknown as Ruleset;
+		const none = { removed: [], adds: [] };
+		const matches = [
+			{
+				feature: { id: 'n', properties: { consulteeCategory: 'NSIPs', consultee: 'Neighbour (EN010200)' } },
+				distanceMetres: 2_000,
+				reasons: [{ type: 'nearbyNsip' as const, radiusMetres: 10_000 }]
+			},
+			{
+				feature: {
+					id: 'n2',
+					properties: { consulteeCategory: 'Parish, town and community councils', consultee: 'Parish 1' }
+				},
+				distanceMetres: 2_000,
+				reasons: [{ type: 'condition' as const, conditionId: '0000001' }]
+			},
+			{
+				feature: {
+					id: 'n2',
+					properties: { consulteeCategory: 'District Councils (Lower Tier Authorities)', consultee: 'District' }
+				},
+				distanceMetres: 2_000,
+				reasons: [{ type: 'condition' as const, conditionId: '0000002' }]
+			}
+		];
+
+		assert.deepStrictEqual(
+			groupedConsultees(ruleset, realProjectId, matches, none, true).map((group) => [
+				group.name,
+				group.total,
+				group.consultees.map((row) => [row.name, row.names, row.total])
+			]),
+			[
+				['National infrastructure projects', 1, [['National infrastructure projects', ['Neighbour (EN010200)'], 1]]],
+				[
+					'Administrative boundaries',
+					2,
+					[
+						['Parish, town and community councils', ['Parish 1'], 1],
+						['District Councils (Lower Tier Authorities)', ['District'], 1]
+					]
+				]
+			]
 		);
 	});
 
