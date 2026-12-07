@@ -569,16 +569,21 @@ function bufferPath(
 		: `<path d="${subpaths.join(' ')}" fill="none" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-dasharray="${strokeDashArrayString}"/>`;
 }
 
-const LABEL_FONT_SIZE = 11;
-// a character's width at that size in a bold sans-serif, near enough to keep labels apart
-const LABEL_CHARACTER_WIDTH = 6.4;
-const LABEL_HEIGHT = 14;
+// Lettered as the interactive map's consultee names are (LABEL_PAINT and consulteeLabelLayer in
+// public/javascripts/consultee-labels-plugin.mjs): Noto Sans Regular at 12px, near-black, with a
+// 1.4px white halo - so a report's PDF maps read like the map on the page
+const LABEL_FONT_SIZE = 12;
+const LABEL_HALO_PIXELS = 1.4;
+// a character's width at that size in Noto Sans Regular, near enough to keep labels apart
+const LABEL_CHARACTER_WIDTH = 6.6;
+const LABEL_HEIGHT = 16;
 const LABEL_MAX_CHARACTERS = 40;
 // how far apart the spots a label could go are tried, and how far a label keeps from the map's edge
 const LABEL_GRID_PIXELS = 12;
 const LABEL_EDGE_PIXELS = 4;
-// DejaVu Sans is the font the app's image installs (apps/manage/Dockerfile) - Alpine has none
-const LABEL_FONT_FAMILY = 'DejaVu Sans, Arial, Helvetica, sans-serif';
+// Noto Sans is what the interactive map's labels use (both its basemaps serve it); the app's image
+// installs it (font-noto in apps/manage/Dockerfile - Alpine has no fonts), DejaVu Sans after it
+const LABEL_FONT_FAMILY = 'Noto Sans, DejaVu Sans, Arial, Helvetica, sans-serif';
 
 type LabelBox = { left: number; top: number; right: number; bottom: number };
 
@@ -695,8 +700,9 @@ function labelSpots(rings: [number, number][][], areal: boolean, width: number, 
 function labelMarkup(text: string, [x, y]: [number, number]): string {
 	return (
 		`<text x="${x.toFixed(1)}" y="${(y + LABEL_FONT_SIZE * 0.35).toFixed(1)}" text-anchor="middle" ` +
-		`font-family="${LABEL_FONT_FAMILY}" font-size="${LABEL_FONT_SIZE}" font-weight="700" fill="#0b0c0c" ` +
-		`stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${escapeXml(text)}</text>`
+		`font-family="${LABEL_FONT_FAMILY}" font-size="${LABEL_FONT_SIZE}" font-weight="400" fill="#0b0c0c" ` +
+		// a stroke is drawn half outside the letters: twice the halo
+		`stroke="#ffffff" stroke-width="${LABEL_HALO_PIXELS * 2}" stroke-linejoin="round" paint-order="stroke">${escapeXml(text)}</text>`
 	);
 }
 

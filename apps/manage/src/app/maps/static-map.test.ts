@@ -879,7 +879,10 @@ describe('static-map labels', () => {
 		assert.ok(county.x > 0 && county.x < MAP.width && county.y > 0 && county.y < MAP.height);
 		assert.ok(Math.abs(county.y - abbey.y) >= 14 || Math.abs(county.x - abbey.x) >= 70);
 		// with a halo, over everything else
-		assert.match(svg, /stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Abbey/);
+		assert.match(
+			svg,
+			/font-family="Noto Sans, DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" font-weight="400" fill="#0b0c0c" stroke="#ffffff" stroke-width="2.8" stroke-linejoin="round" paint-order="stroke">Abbey/
+		);
 		assert.ok(svg.lastIndexOf('<path') < svg.indexOf('<text'));
 	});
 
