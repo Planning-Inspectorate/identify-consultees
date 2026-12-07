@@ -26,9 +26,11 @@ describe('manage Dockerfile hardening', () => {
 		);
 	});
 
-	it('installs a font - the report maps draw their labels with it, and Alpine has none', () => {
-		assert.match(dockerfile, /^RUN apk add --no-cache fontconfig font-dejavu$/m);
-		assert.ok(dockerfile.indexOf('font-dejavu') < dockerfile.indexOf('USER node'), 'installed as root');
+	it('installs the fonts the report maps draw their labels with - Alpine has none', () => {
+		// Noto Sans, as the interactive map's labels use (LABEL_FONT_FAMILY in maps/static-map.ts), and
+		// DejaVu Sans after it
+		assert.match(dockerfile, /^RUN apk add --no-cache fontconfig font-dejavu font-noto$/m);
+		assert.ok(dockerfile.indexOf('font-noto') < dockerfile.indexOf('USER node'), 'installed as root');
 	});
 
 	it('runs the app as the non-root node user', () => {
