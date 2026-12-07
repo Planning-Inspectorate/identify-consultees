@@ -142,7 +142,12 @@ describe('ruleset picker page', () => {
 			render: mock.fn()
 		};
 		const handler = buildRulesetPickerPage({ db: summaryDb() });
-		const add = JSON.stringify({ c: 'Parish, town and community councils', n: 'Test Consultee', r: 'Adjacent' });
+		const add = JSON.stringify({
+			i: '77777777-7777-7777-7777-777777777777',
+			c: 'Parish, town and community councils',
+			n: 'Test Consultee',
+			r: 'Adjacent'
+		});
 		await handler(
 			{
 				params: { caseId: realProjectId },

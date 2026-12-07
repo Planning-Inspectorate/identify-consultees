@@ -420,8 +420,8 @@ async function resolveTypedName(
 		({ suggested, matching } = await consulteesNamed(service, context, name));
 	}
 	const nameListed = listed.includes(comparableName(name));
-	// one added by name alone, from a link made before additions kept their id, can't be told from
-	// another of its name - so its name is refused outright, as before
+	// a name-only addition has no id, so it cannot be disambiguated from another consultee
+	// with the same name - refuse that name as already listed
 	const addedByNameAlone = context.selection.adds.some(
 		(add) => add.category === category && !add.id && comparableName(add.name) === comparableName(name)
 	);
@@ -479,7 +479,7 @@ export function buildReportConsulteeAddSubmit(
 		if (!context) {
 			return;
 		}
-		const { project, ruleset, category, selection } = context;
+		const { project, ruleset, category, consultees, selection } = context;
 
 		const nameValue = typeof req.body?.name === 'string' ? req.body.name : '';
 		const reasonValue = typeof req.body?.reason === 'string' ? req.body.reason : '';
@@ -509,12 +509,29 @@ export function buildReportConsulteeAddSubmit(
 
 		// one the category page removed comes back as the ruleset found it - its removal undone, not
 		// added by hand - so it's drawn and reported as identified again
-		const removal = selection.removed.find(
-			(removed) => removed.category === category && removed.id?.toLowerCase() === stored.id.toLowerCase()
+
+		const next = { ...selection };
+
+		const existingRemovalForAdd = selection.removed.find((removed) => {
+			if (removed.category !== category) return false;
+			return removed.id?.toLowerCase() === stored.id.toLowerCase();
+		});
+
+		if (existingRemovalForAdd) {
+			next.removed = next.removed.filter((removed) => removed !== existingRemovalForAdd);
+		}
+
+		const alreadyIdentifiedByRuleset = consultees.some(
+			(consultee) =>
+				consultee.feature.properties.consulteeCategory === category &&
+				consultee.feature.id.toLowerCase() === stored.id.toLowerCase() &&
+				isIdentified(consultee) // ignore nearbys, as they're not identified
 		);
-		const next = removal
-			? { ...selection, removed: selection.removed.filter((removed) => removed !== removal) }
-			: { ...selection, adds: [...selection.adds, { id: stored.id, category, name: stored.consultee, reason }] };
+
+		if (!alreadyIdentifiedByRuleset) {
+			next.adds = [...selection.adds, { id: stored.id, category, name: stored.consultee, reason }];
+		}
+
 		const nextUrl = consulteesUrl(project.id, ruleset.id, category, next);
 		if (!fitsInReportUrl(nextUrl)) {
 			return renderAddPage(res, service, context, {

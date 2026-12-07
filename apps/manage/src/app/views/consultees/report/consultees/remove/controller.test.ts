@@ -54,10 +54,23 @@ function parishMatchRow(id = matchId, consultee = 'Little Snoring Parish Council
 
 // `query.add`/`query.exclude` hold the raw param values (Express has already decoded them);
 // expected URLs hold the encoded forms
-const addJson = (name: string, reason = '', category = 'Parish, town and community councils') =>
-	JSON.stringify({ c: category, n: name, r: reason });
-const removalJson = (name: string, reason: string, id?: string, category = 'Parish, town and community councils') =>
+const addJson = (name: string, reason = '', category = 'Parish, town and community councils', id?: string) =>
 	JSON.stringify({ ...(id ? { i: id } : {}), c: category, n: name, r: reason });
+const manualAddId = '77777777-7777-7777-7777-777777777777';
+const removalJson = (
+	name: string,
+	reason: string,
+	id?: string,
+	category = 'Parish, town and community councils',
+	removedAddition = false
+) =>
+	JSON.stringify({
+		...(id ? { i: id } : {}),
+		...(removedAddition ? { a: '1' } : {}),
+		c: category,
+		n: name,
+		r: reason
+	});
 
 const parishQuery = { ruleset: 'england-wales-post-20240430', category: 'Parish, town and community councils' };
 
@@ -143,7 +156,11 @@ describe('report consultee remove page', () => {
 		await handler(
 			{
 				params: { caseId: realProjectId },
-				query: { ...parishQuery, add: addJson('Manual Consultee', 'Adjacent landowner'), added: '0' }
+				query: {
+					...parishQuery,
+					add: addJson('Manual Consultee', 'Adjacent landowner', undefined, manualAddId),
+					addId: manualAddId
+				}
 			},
 			mockRes
 		);
@@ -151,7 +168,7 @@ describe('report consultee remove page', () => {
 		const viewModel = mockRes.render.mock.calls[0].arguments[1];
 		assert.strictEqual(viewModel.consultees[0].name, 'Manual Consultee');
 		assert.deepStrictEqual(viewModel.consultees[0].identified, ['Adjacent landowner']);
-		assert.match(viewModel.formAction, /added=0/);
+		assert.match(viewModel.formAction, /addId=77777777-7777-7777-7777-777777777777/);
 		assert.strictEqual(rulesetRunner.mock.callCount(), 0);
 	});
 
@@ -164,8 +181,8 @@ describe('report consultee remove page', () => {
 				query: {
 					...parishQuery,
 					category: 'NSIPs',
-					add: addJson('Neighbouring Solar Farm (EN010200)', 'r', 'NSIPs'),
-					added: '0'
+					add: addJson('Neighbouring Solar Farm (EN010200)', 'r', 'NSIPs', manualAddId),
+					addId: manualAddId
 				}
 			},
 			mockRes
@@ -191,8 +208,8 @@ describe('report consultee remove page', () => {
 				query: {
 					...parishQuery,
 					match: [matchId, secondMatchId],
-					added: '0',
-					add: addJson('Manual Consultee', 'Adjacent landowner')
+					addId: manualAddId,
+					add: addJson('Manual Consultee', 'Adjacent landowner', undefined, manualAddId)
 				}
 			},
 			mockRes
@@ -208,7 +225,7 @@ describe('report consultee remove page', () => {
 		// the post target keeps every target param so the submit removes them all
 		assert.match(
 			viewModel.formAction,
-			/match=55555555-5555-5555-5555-555555555555&match=66666666-6666-6666-6666-666666666666&added=0/
+			/match=55555555-5555-5555-5555-555555555555&match=66666666-6666-6666-6666-666666666666&addId=77777777-7777-7777-7777-777777777777/
 		);
 
 		const html = mockRes.render.mock.calls[0].result;
@@ -251,7 +268,11 @@ describe('report consultee remove page', () => {
 				query: {
 					...parishQuery,
 					'select-all': 'true',
-					add: [addJson('Manual Consultee'), addJson('Other Consultee', '', 'Hospital')]
+					add: [
+						addJson('Handed-Added Manual Consultee'),
+						addJson('Manual Consultee', '', undefined, manualAddId),
+						addJson('Other Consultee', '', 'Hospital', '88888888-8888-8888-8888-888888888888')
+					]
 				}
 			},
 			mockRes
@@ -261,14 +282,69 @@ describe('report consultee remove page', () => {
 		assert.strictEqual(viewModel.pageHeading, 'Remove consultee');
 		assert.deepEqual(
 			viewModel.consultees.map((consultee: { name: string }) => consultee.name),
-			['Little Snoring Parish Council', 'Great Snoring Parish Council', 'Manual Consultee']
+			[
+				'Little Snoring Parish Council',
+				'Great Snoring Parish Council',
+				'Handed-Added Manual Consultee',
+				'Manual Consultee'
+			]
 		);
 		// the param is consumed at the boundary - the post target re-lists the targets explicitly
 		assert.match(
 			viewModel.formAction,
-			/match=55555555-5555-5555-5555-555555555555&match=66666666-6666-6666-6666-666666666666&added=0/
+			/match=55555555-5555-5555-5555-555555555555&match=66666666-6666-6666-6666-666666666666&added=0&addId=77777777-7777-7777-7777-777777777777/
 		);
-		assert.doesNotMatch(viewModel.formAction, /select-all|added=1/);
+		assert.doesNotMatch(viewModel.formAction, /select-all|88888888-8888-8888-8888-888888888888/);
+	});
+
+	it('should target an added consultee only once when select all and its row checkbox submit, as a non-JS form submit would receive', async () => {
+		const mockRes = { status: mock.fn(() => mockRes), render: mock.fn() };
+		await removePage(dbReturning([[realProjectRow()]], [parishMatchRow()]))(
+			{
+				params: { caseId: realProjectId },
+				query: {
+					...parishQuery,
+					'select-all': 'true',
+					addId: manualAddId,
+					add: addJson('Manual Consultee', 'Adjacent landowner', undefined, manualAddId)
+				}
+			},
+			mockRes
+		);
+
+		const viewModel = mockRes.render.mock.calls[0].arguments[1];
+		assert.deepEqual(
+			viewModel.consultees.map((consultee: { name: string }) => consultee.name),
+			['Little Snoring Parish Council', 'Manual Consultee']
+		);
+		assert.strictEqual(viewModel.formAction.match(new RegExp(`addId=${manualAddId}`, 'g'))?.length, 1);
+	});
+
+	it('should ignore explicit targets when select all is true, for the non-JS form submit', async () => {
+		const mockRes = { status: mock.fn(() => mockRes), render: mock.fn() };
+		await removePage(dbReturning([[realProjectRow()]], [parishMatchRow()]))(
+			{
+				params: { caseId: realProjectId },
+				query: {
+					...parishQuery,
+					'select-all': 'true',
+					match: '99999999-9999-9999-9999-999999999999',
+					addId: '99999999-9999-9999-9999-999999999999',
+					added: '99',
+					add: addJson('Manual Consultee')
+				}
+			},
+			mockRes
+		);
+
+		assert.strictEqual(mockRes.status.mock.callCount(), 0);
+		const viewModel = mockRes.render.mock.calls[0].arguments[1];
+		assert.deepEqual(
+			viewModel.consultees.map((consultee: { name: string }) => consultee.name),
+			['Little Snoring Parish Council', 'Manual Consultee']
+		);
+		assert.match(viewModel.formAction, new RegExp(`match=${matchId}&added=0`));
+		assert.doesNotMatch(viewModel.formAction, /99999999|added=99/);
 	});
 
 	it('should target only the consultees still listed for a select all', async () => {
@@ -324,7 +400,7 @@ describe('report consultee remove page', () => {
 			render: mock.fn(),
 			redirect: mock.fn()
 		};
-		const kept = addJson('Manual Consultee');
+		const kept = addJson('Manual Consultee', '', undefined, manualAddId);
 		await removePage(db)(
 			{
 				params: { caseId: realProjectId },
@@ -333,9 +409,47 @@ describe('report consultee remove page', () => {
 			mockResKept
 		);
 		const location = mockResKept.redirect.mock.calls[0].arguments[0];
-		assert.ok(location.includes(`add=${urlParam(addJson('Manual Consultee'))}`));
+		assert.ok(location.includes(`add=${urlParam(kept)}`));
 		assert.ok(location.includes(`exclude=${matchId}`));
 		assert.ok(location.endsWith('&error=select'));
+	});
+
+	it('should resolve a handed-added ID-less addition by its added index', async () => {
+		const mockRes = { status: mock.fn(() => mockRes), render: mock.fn(), redirect: mock.fn() };
+		const handAdded = addJson('Hand Added Consultee', 'Old link');
+		await removePage(dbReturning([[realProjectRow()]], [parishMatchRow()]))(
+			{
+				params: { caseId: realProjectId },
+				query: { ...parishQuery, add: handAdded, added: '0' }
+			},
+			mockRes
+		);
+
+		assert.strictEqual(mockRes.status.mock.callCount(), 0);
+		assert.strictEqual(mockRes.redirect.mock.callCount(), 0);
+		const viewModel = mockRes.render.mock.calls[0].arguments[1];
+		assert.strictEqual(viewModel.consultees[0].name, 'Hand Added Consultee');
+		assert.match(viewModel.formAction, /added=0/);
+	});
+
+	it('should resolve an ID-bearing hand-added added index to its stable id target', async () => {
+		const mockRes = { status: mock.fn(() => mockRes), render: mock.fn(), redirect: mock.fn() };
+		await removePage(dbReturning([[realProjectRow()]], [parishMatchRow()]))(
+			{
+				params: { caseId: realProjectId },
+				query: {
+					...parishQuery,
+					add: addJson('Manual Consultee', 'Old link', undefined, manualAddId),
+					added: '0'
+				}
+			},
+			mockRes
+		);
+
+		assert.strictEqual(mockRes.redirect.mock.callCount(), 0);
+		const viewModel = mockRes.render.mock.calls[0].arguments[1];
+		assert.match(viewModel.formAction, /addId=77777777-7777-7777-7777-777777777777/);
+		assert.doesNotMatch(viewModel.formAction, /added=0/);
 	});
 
 	for (const [title, query] of [
@@ -349,17 +463,25 @@ describe('report consultee remove page', () => {
 				match: matchId
 			}
 		],
-		['a missing added index', { ...parishQuery, added: '0' }],
-		['a non-numeric added index', { ...parishQuery, add: addJson('Manual Consultee'), added: 'abc' }],
-		['an out-of-range added index', { ...parishQuery, add: addJson('Manual Consultee'), added: '5' }],
+		[
+			'an unknown added id',
+			{
+				...parishQuery,
+				add: addJson('Manual Consultee', '', undefined, manualAddId),
+				addId: '99999999-9999-9999-9999-999999999999'
+			}
+		],
 		[
 			'an added consultee in another category',
 			{
 				...parishQuery,
-				add: addJson('Other', 'r', 'Hospitals operated by NHS trusts and NHS foundation trusts (England)'),
-				added: '0'
+				add: addJson('Other', 'r', 'Hospitals operated by NHS trusts and NHS foundation trusts (England)', manualAddId),
+				addId: manualAddId
 			}
 		],
+		['a missing added index', { ...parishQuery, added: '0' }],
+		['a non-numeric added index', { ...parishQuery, add: addJson('Manual Consultee'), added: 'abc' }],
+		['an out-of-range added index', { ...parishQuery, add: addJson('Manual Consultee'), added: '5' }],
 		['an unknown ruleset', { ...parishQuery, ruleset: 'not-a-real-ruleset', match: matchId }]
 	] as const) {
 		it(`should 404 for ${title}`, async () => {
@@ -402,7 +524,11 @@ describe('report consultee remove page', () => {
 		await removePage(dbReturning([[]]))(
 			{
 				params: { caseId: realProjectId },
-				query: { ...parishQuery, add: addJson('Manual Consultee'), added: '0' }
+				query: {
+					...parishQuery,
+					add: addJson('Manual Consultee', '', undefined, manualAddId),
+					addId: manualAddId
+				}
 			},
 			mockRes
 		);
@@ -491,11 +617,12 @@ describe('report consultee remove submit', () => {
 
 	it('should drop a hand-added consultee’s add param and record the removal', async () => {
 		const mockRes = { redirect: mock.fn(), render: mock.fn(), status: mock.fn(() => mockRes) };
-		const kept = addJson('Kept Consultee', 'Still borders');
+		const kept = addJson('Kept Consultee', 'Still borders', undefined, '88888888-8888-8888-8888-888888888888');
 		const db = { $queryRaw: mock.fn(async () => [summaryRow()]) };
+		const removedAdd = addJson('Manual Consultee');
 		await removeSubmit(db)(
 			request({
-				query: { ...parishQuery, add: [addJson('Manual Consultee'), kept], added: '0' },
+				query: { ...parishQuery, add: [removedAdd, kept], added: '0' },
 				body: { reason: 'Added in error' }
 			}),
 			mockRes
@@ -504,14 +631,54 @@ describe('report consultee remove submit', () => {
 		const location = mockRes.redirect.mock.calls[0].arguments[0];
 		// the removal is recorded (with no match id to exclude) and only the kept add remains
 		assert.ok(location.includes(`exclude=${urlParam(removalJson('Manual Consultee', 'Added in error'))}`));
-		assert.strictEqual(location.includes(urlParam(addJson('Manual Consultee'))), false);
+		assert.strictEqual(location.includes(urlParam(removedAdd)), false);
 		assert.ok(location.includes(`add=${urlParam(kept)}`));
+	});
+
+	it('should not exclude a nearby run result when removing its hand-added entry', async () => {
+		const mockRes = { redirect: mock.fn(), render: mock.fn(), status: mock.fn(() => mockRes) };
+		const nearbyId = '77777777-7777-7777-7777-777777777777';
+		const nearbyAdd = JSON.stringify({
+			i: nearbyId,
+			c: 'Parish, town and community councils',
+			n: 'Nearby Parish Council',
+			r: 'Borders the site'
+		});
+		const db = dbReturning(
+			[[realProjectRow()]],
+			[
+				{
+					...parishMatchRow(nearbyId, 'Nearby Parish Council'),
+					reasons: [{ type: 'nearby' as const, radiusMetres: 20_000 }]
+				}
+			]
+		);
+
+		await removeSubmit(db)(
+			request({
+				query: { ...parishQuery, add: nearbyAdd, addId: nearbyId },
+				body: { reason: 'Added in error' }
+			}),
+			mockRes
+		);
+
+		const location = mockRes.redirect.mock.calls[0].arguments[0];
+		assert.ok(
+			location.includes(
+				`exclude=${urlParam(removalJson('Nearby Parish Council', 'Added in error', nearbyId, undefined, true))}`
+			)
+		);
+		assert.strictEqual(
+			location.includes(urlParam(removalJson('Nearby Parish Council', 'Added in error', nearbyId))),
+			false
+		);
+		assert.strictEqual(location.includes(urlParam(nearbyAdd)), false);
 	});
 
 	it('should keep earlier removals and adds so any number can be removed one at a time', async () => {
 		const mockRes = { redirect: mock.fn(), render: mock.fn(), status: mock.fn(() => mockRes) };
 		const earlierRemoval = removalJson('Earlier Consultee', 'Duplicate entry');
-		const existingAdd = addJson('Added Consultee', 'Landowner');
+		const existingAdd = addJson('Added Consultee', 'Landowner', undefined, '88888888-8888-8888-8888-888888888888');
 		await removeSubmit(dbReturning([[realProjectRow()]], [parishMatchRow()]))(
 			request({ query: { ...parishQuery, match: matchId, exclude: earlierRemoval, add: existingAdd } }),
 			mockRes
@@ -534,14 +701,15 @@ describe('report consultee remove submit', () => {
 			matchRows: [parishMatchRow(), parishMatchRow(secondMatchId, 'Great Snoring Parish Council')],
 			$queryRaw: mock.fn(async () => [realProjectRow()])
 		};
-		const kept = addJson('Kept Consultee', 'Still borders');
+		const kept = addJson('Kept Consultee', 'Still borders', undefined, '88888888-8888-8888-8888-888888888888');
+		const removedAdd = addJson('Manual Consultee', 'Adjacent landowner', undefined, manualAddId);
 		await buildReportConsulteeRemoveSubmit(service(db))(
 			request({
 				query: {
 					...parishQuery,
 					match: [matchId, secondMatchId],
-					added: '1',
-					add: [kept, addJson('Manual Consultee', 'Adjacent landowner')]
+					addId: manualAddId,
+					add: [kept, removedAdd]
 				}
 			}),
 			mockRes
@@ -555,9 +723,13 @@ describe('report consultee remove submit', () => {
 			assert.ok(location.includes(`exclude=${urlParam(removalJson(name, 'Outside the search area', id))}`));
 		}
 		// the added consultee's removal is recorded and its add param dropped; the kept one stays
-		assert.ok(location.includes(`exclude=${urlParam(removalJson('Manual Consultee', 'Outside the search area'))}`));
+		assert.ok(
+			location.includes(
+				`exclude=${urlParam(removalJson('Manual Consultee', 'Outside the search area', manualAddId, undefined, true))}`
+			)
+		);
 		assert.ok(location.includes(`add=${urlParam(kept)}`));
-		assert.strictEqual(location.includes(urlParam(addJson('Manual Consultee', 'Adjacent landowner'))), false);
+		assert.strictEqual(location.includes(urlParam(removedAdd)), false);
 		assert.ok(location.endsWith('&removed=open'));
 	});
 
@@ -568,13 +740,14 @@ describe('report consultee remove submit', () => {
 			matchRows: [parishMatchRow(), parishMatchRow(secondMatchId, 'Great Snoring Parish Council')],
 			$queryRaw: mock.fn(async () => [realProjectRow()])
 		};
-		const kept = addJson('Kept Consultee', 'Still borders', 'Hospital');
+		const kept = addJson('Kept Consultee', 'Still borders', 'Hospital', '88888888-8888-8888-8888-888888888888');
+		const removedAdd = addJson('Manual Consultee', 'Adjacent landowner', undefined, manualAddId);
 		await buildReportConsulteeRemoveSubmit(service(db))(
 			request({
 				query: {
 					...parishQuery,
 					'select-all': 'true',
-					add: [addJson('Manual Consultee', 'Adjacent landowner'), kept]
+					add: [removedAdd, kept]
 				}
 			}),
 			mockRes
@@ -589,9 +762,13 @@ describe('report consultee remove submit', () => {
 		}
 		// the added consultee's removal is recorded and its add param dropped; the
 		// other category's add isn't a target, so it survives
-		assert.ok(location.includes(`exclude=${urlParam(removalJson('Manual Consultee', 'Outside the search area'))}`));
+		assert.ok(
+			location.includes(
+				`exclude=${urlParam(removalJson('Manual Consultee', 'Outside the search area', manualAddId, undefined, true))}`
+			)
+		);
 		assert.ok(location.includes(`add=${urlParam(kept)}`));
-		assert.strictEqual(location.includes(urlParam(addJson('Manual Consultee', 'Adjacent landowner'))), false);
+		assert.strictEqual(location.includes(urlParam(removedAdd)), false);
 		assert.ok(location.endsWith('&removed=open'));
 	});
 

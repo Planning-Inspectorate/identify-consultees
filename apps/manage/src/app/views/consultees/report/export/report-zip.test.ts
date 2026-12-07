@@ -232,6 +232,7 @@ describe("the report's maps", () => {
 			'33333333-3333-3333-3333-333333333333'
 		];
 		const category = 'Parish, town and community councils';
+		const consulteeAreaRows = mock.fn(async (_args: { where: { id: { in: string[] } } }) => []);
 		const service = {
 			db: {
 				$queryRaw: mock.fn(async (sql: TemplateStringsArray) => {
@@ -253,14 +254,14 @@ describe("the report's maps", () => {
 					}
 					return ids.map((id) => ({ id, geometryWkt: 'POINT(-1.5 52.5)' }));
 				}),
-				consulteeArea: { findMany: mock.fn(async () => []) },
+				consulteeArea: { findMany: consulteeAreaRows },
 				caseBoundary: { findMany: mock.fn(async () => []) }
 			},
 			logger: mockLogger(),
 			nearbySearchRadiusMetres: 20_000,
 			nearbyNsipRadiusMetres: 0
 		};
-		const matches = ids.slice(0, 2).map((id, index) => {
+		const matches = ids.map((id, index) => {
 			const item = match(id, category, index === 0 ? 'parish-host' : undefined);
 			item.feature.properties.consultee = 'Middleton';
 			return item;
@@ -271,7 +272,7 @@ describe("the report's maps", () => {
 			ruleset: RULESET,
 			consultees: matches,
 			selection: {
-				removed: [{ id: ids[2], category, name: 'Middleton', reason: 'Removed' }],
+				removed: [{ id: ids[2], removedAddition: true, category, name: 'Middleton', reason: 'Removed' }],
 				adds: [
 					{ id: ids[1], category, name: 'Middleton', reason: 'Added' },
 					{ category, name: 'Parish without an area', reason: 'Added by name' },
@@ -295,6 +296,10 @@ describe("the report's maps", () => {
 		assert.match(xml, /Middleton \(Cumbria\)/);
 		assert.match(xml, /Parish without an area/);
 		assert.match(xml, /Parish outside the run/);
+		const recordIds = consulteeAreaRows.mock.calls.flatMap((call) => call.arguments[0].where.id.in);
+		assert.ok(recordIds.includes(ids[0]));
+		assert.ok(recordIds.includes(ids[1]));
+		assert.ok(!recordIds.includes(ids[2]));
 	});
 
 	it("keeps a parish's stored name when no label is needed to tell it apart", async () => {

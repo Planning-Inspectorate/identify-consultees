@@ -142,8 +142,8 @@ function labelledMatches(matches: MapMatch[], labels: ReadonlyMap<string, string
 
 /**
  * The map's add/remove shortcuts: a selected identified consultee's details panel links to the
- * "Remove consultee" page targeting it as its table row's Remove link does - `added=<index>` for
- * one added by hand (dropping the add), `match=<id>` for a ruleset match (excluding it) - carried
+ * "Remove consultee" page targeting it as its table row's Remove link does - `addId=<id>` for one
+ * added by hand (dropping the add), `match=<id>` for a ruleset match (excluding it) - carried
  * on the feature as `removeTarget` for the map to append to `consulteeActions.removeUrl`. A
  * nearby-only feature (identified 'false') has none: its link is Add, to `consulteeActions.addUrl`
  * with its name.
@@ -155,10 +155,8 @@ function withConsulteeActions(
 	category: string,
 	selection: ConsulteeSelection
 ): CaseMapConfig {
-	const addedIndexById = new Map(
-		selection.adds.flatMap((add, index) =>
-			add.category === category && add.id ? [[add.id.toLowerCase(), index] as const] : []
-		)
+	const addedId = new Set(
+		selection.adds.flatMap((add) => (add.category === category && add.id ? [add.id.toLowerCase()] : []))
 	);
 	return {
 		...map,
@@ -169,12 +167,14 @@ function withConsulteeActions(
 				if (identified === 'false') {
 					return feature;
 				}
-				const addedIndex = addedIndexById.get(consulteeId.toLowerCase());
+				const isManuallyAdded = addedId.has(consulteeId.toLowerCase());
 				return {
 					...feature,
 					properties: {
 						...feature.properties,
-						removeTarget: addedIndex !== undefined ? `added=${addedIndex}` : `match=${encodeURIComponent(consulteeId)}`
+						removeTarget: isManuallyAdded
+							? `addId=${encodeURIComponent(consulteeId)}`
+							: `match=${encodeURIComponent(consulteeId)}`
 					}
 				};
 			})
@@ -241,12 +241,17 @@ async function renderCategoryPage(
 					name: add.name,
 					...(found ? { distanceMetres: found.distanceMetres } : {}),
 					identified: [addedConsulteeReason(add)],
-					removeUrl: removeConsulteeUrl(project.id, ruleset.id, category, { addedIndex: index }, selection),
+					removeUrl: removeConsulteeUrl(
+						project.id,
+						ruleset.id,
+						category,
+						add.id ? { addId: add.id } : { addedIndex: index },
+						selection
+					),
 					select: {
-						param: 'added',
-						value: String(index),
+						param: add.id ? 'addId' : 'added',
+						value: add.id ?? String(index),
 						domId: `select-added-${index}`,
-						// the row is selectable on the map only when the add names a real consultee
 						...(add.id ? { consulteeId: add.id } : {})
 					}
 				}
@@ -313,7 +318,7 @@ async function renderCategoryPage(
 		backLinkText: 'Back to draft report',
 		rows,
 		// the bulk form's state rides in its hidden inputs - the GET action itself is the bare
-		// remove path, so the checked rows land as repeated match/added params
+		// remove path, so the checked rows land as repeated match/addId/added params
 		bulkRemove: {
 			formAction: bulkRemoveConsulteeUrl(project.id),
 			hiddenParams: [

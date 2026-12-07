@@ -433,7 +433,7 @@ describe('manage router wiring', () => {
 		assert.match(response.text, /Enter a reason for adding this consultee(?!\.)/);
 	});
 
-	test('POST /consultees/:id/report/consultees/remove records the reason and lists the removal', async () => {
+	test('POST /consultees/:id/report/consultees/remove records the reason and lists the removal with addId', async () => {
 		const agent = request.agent(authDisabledApp);
 		// add a consultee first so there's a hand-added row to remove
 		const addPage = await agent.get(
@@ -488,7 +488,29 @@ describe('manage router wiring', () => {
 			.send({ _csrf: csrf, name: 'Router Test Consultee', reason: 'Adjacent landowner' });
 		const removeUrl =
 			added.headers.location.replace(/#.*$/, '').replace('/report/consultees?', '/report/consultees/remove?') +
-			'&added=0';
+			`&addId=${encodeURIComponent(routerTestConsulteeId)}`;
+
+		const response = await agent.post(removeUrl).type('form').send({ _csrf: csrf, reason: '' });
+		assert.equal(response.status, 200);
+		assert.match(response.text, /There is a problem/);
+		assert.match(response.text, /Enter a reason for removing this consultee(?!\.)/);
+	});
+
+	test('POST /consultees/:id/report/consultees/remove re-renders with an error when the reason is blank', async () => {
+		const agent = request.agent(authDisabledApp);
+		const page = await agent.get(
+			`/consultees/${homePageTestCaseId}/report/consultees/add?ruleset=england-wales-post-20240430&category=Parish%2C%20town%20and%20community%20councils`
+		);
+		const csrf = /name="_csrf" value="([^"]+)"/.exec(page.text)?.[1];
+		const added = await agent
+			.post(
+				`/consultees/${homePageTestCaseId}/report/consultees/add?ruleset=england-wales-post-20240430&category=Parish%2C%20town%20and%20community%20councils`
+			)
+			.type('form')
+			.send({ _csrf: csrf, name: 'Router Test Consultee', reason: 'Adjacent landowner' });
+		const removeUrl =
+			added.headers.location.replace(/#.*$/, '').replace('/report/consultees?', '/report/consultees/remove?') +
+			`&added=0`;
 
 		const response = await agent.post(removeUrl).type('form').send({ _csrf: csrf, reason: '' });
 		assert.equal(response.status, 200);

@@ -45,8 +45,8 @@ function parishMatchRow(id = matchId, consultee = 'Little Snoring Parish Council
 
 // `query.add` holds the raw JSON param value (Express has already decoded it); expected URLs
 // hold the encoded form
-const addJson = (name: string, reason = '', category = 'Parish, town and community councils') =>
-	JSON.stringify({ c: category, n: name, r: reason });
+const addJson = (name: string, reason = '', category = 'Parish, town and community councils', id?: string) =>
+	JSON.stringify({ ...(id ? { i: id } : {}), c: category, n: name, r: reason });
 const addParam = (name: string, reason = '', category = 'Parish, town and community councils') =>
 	urlParam(addJson(name, reason, category));
 
@@ -429,7 +429,7 @@ describe('report consultees change page', () => {
 		const mockRes = { status: mock.fn(() => mockRes), render: mock.fn() };
 		const nearbyParish = parishMatchRow('88888888-8888-8888-8888-888888888888', 'Nearby Parish Council', 9_000);
 		nearbyParish.reasons = [{ type: 'nearby' as const, radiusMetres: 20_000 }];
-		// a nearby-only parish added by hand - drawn as identified, removed by its add param's index
+		// a nearby-only parish added by hand - drawn as identified, removed by its stable add id
 		const addedParish = parishMatchRow('99999999-9999-9999-9999-999999999999', 'Added Parish Council', 5_000);
 		addedParish.reasons = [{ type: 'nearby' as const, radiusMetres: 20_000 }];
 		const add = urlParam(
@@ -463,7 +463,7 @@ describe('report consultees change page', () => {
 			`/consultees/${realProjectId}/report/consultees/remove?ruleset=england-wales-post-20240430&category=Parish%2C%20town%20and%20community%20councils&add=${add}`
 		);
 		// nearby context has no removeTarget - its panel link is Add; a ruleset match removes by id,
-		// a hand-added one by its add param's index, as the table's Remove links do
+		// a hand-added one by its id, as the table's Remove links do
 		assert.deepStrictEqual(
 			map.consulteeGeojson.features.map(
 				(feature: { properties: { name: string; identified: string; removeTarget?: string } }) => [
@@ -475,7 +475,7 @@ describe('report consultees change page', () => {
 			[
 				['Nearby Parish Council', 'false', undefined],
 				['Little Snoring Parish Council', 'true', `match=${matchId}`],
-				['Added Parish Council', 'true', 'added=0']
+				['Added Parish Council', 'true', 'addId=99999999-9999-9999-9999-999999999999']
 			]
 		);
 	});
@@ -547,13 +547,24 @@ describe('report consultees change page', () => {
 
 	it('should list the category’s consultees nearest first, hand-added ones among them by name', async () => {
 		const mockRes = { status: mock.fn(() => mockRes), render: mock.fn() };
-		const firstAdd = addJson('First Test Consultee', 'Bordering landowner');
-		const secondAdd = addJson('Second Test Consultee');
+		const firstAdd = addJson(
+			'First Test Consultee',
+			'Bordering landowner',
+			'Parish, town and community councils',
+			'77777777-7777-7777-7777-777777777777'
+		);
+		const secondAdd = addJson(
+			'Second Test Consultee',
+			'',
+			'Parish, town and community councils',
+			'88888888-8888-8888-8888-888888888888'
+		);
 		// an add recorded under a different category doesn't appear here
 		const otherCategoryAdd = addJson(
 			'Hospital Test Consultee',
 			'r',
-			'Hospitals operated by NHS trusts and NHS foundation trusts (England)'
+			'Hospitals operated by NHS trusts and NHS foundation trusts (England)',
+			'99999999-9999-9999-9999-999999999999'
 		);
 		const db = dbReturning([[realProjectRow()], [parishMatchRow()]]);
 		await handlerFor(db)(
@@ -577,23 +588,55 @@ describe('report consultees change page', () => {
 		assert.strictEqual(viewModel.rows[2].name, 'Second Test Consultee');
 		assert.deepStrictEqual(viewModel.rows[2].identified, ['Manually added']);
 
-		// a hand-added row's remove link opens the remove page targeting that add's index - the
-		// adds all ride along so the page can drop the right one on submit
+		// a hand-added row's remove link targets the add's stable id - the adds all ride along so
+		// the page can drop the right one on submit
 		const addsParam = `&add=${urlParam(firstAdd)}&add=${urlParam(secondAdd)}&add=${urlParam(otherCategoryAdd)}`;
 		assert.strictEqual(
 			viewModel.rows[1].removeUrl,
-			`/consultees/${realProjectId}/report/consultees/remove?ruleset=england-wales-post-20240430&category=Parish%2C%20town%20and%20community%20councils&added=0${addsParam}`
+			`/consultees/${realProjectId}/report/consultees/remove?ruleset=england-wales-post-20240430&category=Parish%2C%20town%20and%20community%20councils&addId=77777777-7777-7777-7777-777777777777${addsParam}`
 		);
 		assert.strictEqual(
 			viewModel.rows[2].removeUrl,
-			`/consultees/${realProjectId}/report/consultees/remove?ruleset=england-wales-post-20240430&category=Parish%2C%20town%20and%20community%20councils&added=1${addsParam}`
+			`/consultees/${realProjectId}/report/consultees/remove?ruleset=england-wales-post-20240430&category=Parish%2C%20town%20and%20community%20councils&addId=88888888-8888-8888-8888-888888888888${addsParam}`
 		);
+		assert.strictEqual(viewModel.rows[1].select.param, 'addId');
+		assert.strictEqual(viewModel.rows[1].select.value, '77777777-7777-7777-7777-777777777777');
+		assert.strictEqual(viewModel.rows[1].select.consulteeId, '77777777-7777-7777-7777-777777777777');
+		assert.strictEqual(viewModel.rows[2].select.param, 'addId');
+		assert.strictEqual(viewModel.rows[2].select.value, '88888888-8888-8888-8888-888888888888');
+		assert.strictEqual(viewModel.rows[2].select.consulteeId, '88888888-8888-8888-8888-888888888888');
 		// the adds ride along to the check page and the next add
 		assert.ok(viewModel.backLinkUrl.includes(`add=${urlParam(firstAdd)}`));
 		assert.ok(viewModel.addConsulteeUrl.includes(`add=${urlParam(firstAdd)}`));
 		// a ruleset match's remove link keeps the adds while targeting the match
 		assert.match(viewModel.rows[0].removeUrl, /match=55555555/);
 		assert.ok(viewModel.rows[0].removeUrl.includes(`add=${urlParam(firstAdd)}`));
+	});
+
+	it('renders hand-added entries without ids as report-only rows', async () => {
+		const mockRes = { status: mock.fn(() => mockRes), render: mock.fn() };
+		const db = dbReturning([[realProjectRow()], [parishMatchRow()]]);
+		await handlerFor(db)(
+			{
+				params: { caseId: realProjectId },
+				query: {
+					category: 'Parish, town and community councils',
+					add: addJson('Hand added Consultee', 'Old link')
+				}
+			},
+			mockRes
+		);
+
+		const [ruleset, handAdded] = mockRes.render.mock.calls[0].arguments[1].rows;
+		assert.strictEqual(ruleset.name, 'Little Snoring Parish Council');
+		assert.strictEqual(handAdded.name, 'Hand added Consultee');
+		assert.strictEqual(
+			handAdded.removeUrl,
+			`/consultees/${realProjectId}/report/consultees/remove?ruleset=england-wales-post-20240430&category=Parish%2C%20town%20and%20community%20councils&added=0&add=${addParam('Hand added Consultee', 'Old link')}`
+		);
+		assert.strictEqual(handAdded.select.param, 'added');
+		assert.strictEqual(handAdded.select.value, '0');
+		assert.strictEqual(handAdded.select.consulteeId, undefined);
 	});
 
 	it('should sort the ruleset’s matches by distance, then name', async () => {
@@ -674,12 +717,23 @@ describe('report consultees change page', () => {
 
 	it("should go back to the check page with the category's changes kept", async () => {
 		const mockRes = { status: mock.fn(() => mockRes), render: mock.fn() };
-		const firstAdd = addJson('First Test Consultee', 'Added first');
-		const newAdd = addJson('Second Test Consultee', 'Added since');
+		const firstAdd = addJson(
+			'First Test Consultee',
+			'Added first',
+			'Parish, town and community councils',
+			'77777777-7777-7777-7777-777777777777'
+		);
+		const newAdd = addJson(
+			'Second Test Consultee',
+			'Added since',
+			'Parish, town and community councils',
+			'88888888-8888-8888-8888-888888888888'
+		);
 		const otherCategoryAdd = addJson(
 			'Hospital Test Consultee',
 			'r',
-			'Hospitals operated by NHS trusts and NHS foundation trusts (England)'
+			'Hospitals operated by NHS trusts and NHS foundation trusts (England)',
+			'99999999-9999-9999-9999-999999999999'
 		);
 		const removal = JSON.stringify({
 			i: matchId,
@@ -728,7 +782,11 @@ describe('report consultees change page', () => {
 						'{}',
 						JSON.stringify({ c: '', n: 'empty category' }),
 						addJson('', 'no name'),
-						JSON.stringify({ c: 'Parish, town and community councils', n: 'Kept Consultee' }),
+						JSON.stringify({
+							i: '77777777-7777-7777-7777-777777777777',
+							c: 'Parish, town and community councils',
+							n: 'Kept Consultee'
+						}),
 						42
 					]
 				}
@@ -740,8 +798,7 @@ describe('report consultees change page', () => {
 		assert.strictEqual(viewModel.rows.length, 2);
 		// the match's distance sorts it first; the kept add (unmeasured) follows
 		assert.strictEqual(viewModel.rows[1].name, 'Kept Consultee');
-		// a name-only add isn't on the map - its row gets no data-consultee-id to select by
-		assert.strictEqual(viewModel.rows[1].select.consulteeId, undefined);
+		assert.strictEqual(viewModel.rows[1].select.consulteeId, '77777777-7777-7777-7777-777777777777');
 		// the dropped params aren't carried forward either
 		assert.strictEqual((viewModel.backLinkUrl.match(/add=/g) ?? []).length, 1);
 	});
