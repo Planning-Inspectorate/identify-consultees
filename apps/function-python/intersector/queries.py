@@ -81,10 +81,16 @@ def simplified_site_and_cover(db: Database, wkt: str, above_points: int | None) 
     run's time (one 0.3km² site had 2,536 points); a covering outline is what makes measuring
     distances from one affordable. But buffering a mid-sized site whose cover goes unused can cost
     more than the round trip it saves, so the CASE builds it only when the simplified site has
-    more than `above_points` points - None asks for none, `> NULL` being neither true nor false."""
+    more than `above_points` points - None asks for none, `> NULL` being neither true nor false.
+
+    Made valid before it's simplified, not only after: Reduce refuses an invalid shape outright
+    (error 24144). A site with its holes filled in (without_holes) is invalid when a hole held an
+    island of the site - the island then overlaps the filled-in polygon - as 9 of 278 real
+    boundaries did, Lower Thames Crossing and Heathrow West among them. MakeValid merges the two,
+    which is what filling the hole means, and leaves a valid shape as it is."""
     [row] = db.query(
         f"""
-        DECLARE @site geography = {_geography()}.Reduce(%s).MakeValid();
+        DECLARE @site geography = {_geography()}.MakeValid().Reduce(%s).MakeValid();
         SELECT @site.STAsText() AS site,
             cover.geometry.STAsText() AS cover,
             cover.geometry.STContains(@site) AS covers
