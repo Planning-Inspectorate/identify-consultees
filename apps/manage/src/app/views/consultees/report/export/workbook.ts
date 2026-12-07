@@ -1,6 +1,5 @@
 import type {
 	ConsulteeMatch,
-	ConsulteeReason,
 	Ruleset,
 	SiteScreenedAs
 } from '@pins/identify-consultees-database/src/geospatial/rulesets.ts';
@@ -14,8 +13,8 @@ import {
 	summaryLines,
 	tabSettings
 } from '../../../../report-config.ts';
-import { isNearbyNsip, NEARBY_NSIPS, nsipType, splitNsipName } from '../../nearby-nsips.ts';
-import { describeReasons, kilometres as distanceText } from '../../reasons.ts';
+import { NEARBY_NSIPS, nsipType, splitNsipName } from '../../nearby-nsips.ts';
+import { describeReasons } from '../../reasons.ts';
 import { addedConsulteeReason } from '../report-consultees.ts';
 import type { AddedConsultee, RemovedConsultee } from '../urls.ts';
 
@@ -404,6 +403,7 @@ function groupTabs(report: ReportExport, config: ReportConfig): Map<GroupTab, Gr
 		const record = report.records.get(match.feature.id);
 		const properties = match.feature.properties;
 		const tab = tabForMatch(match, report.ruleset);
+		const whyIdentified = describeReasons(match, report.ruleset, { nearby: false }).join('\n');
 		rows.get(tab)!.push(
 			sortableRow(
 				{
@@ -412,12 +412,14 @@ function groupTabs(report: ReportExport, config: ReportConfig): Map<GroupTab, Gr
 					name: report.labels?.get(match.feature.id) ?? record?.consultee ?? properties.consultee,
 					category: tab === NEARBY_NSIPS ? NEARBY_NSIPS : (record?.consulteeCategory ?? properties.consulteeCategory),
 					region: record?.region ?? properties.region,
-					whyIdentified: describeReasons(match, report.ruleset, { nearby: false }).join('\n'),
+					whyIdentified,
 					source: removal ? removedSource(removal) : `${report.ruleset.name} ruleset`,
 					distanceMetres: match.distanceMetres,
 					record,
 					bufferKm: nearestBufferKm(match, report.ruleset),
-					...(tab === NEARBY_NSIPS ? { nsip: nsipFields(properties.consultee ?? '', nsipQuery(match)) } : {}),
+					...(tab === NEARBY_NSIPS
+						? { nsip: nsipFields(properties.consultee ?? '', whyIdentified, match.distanceMetres) }
+						: {}),
 					...(removal ? { removed: true } : {})
 				},
 				tab,
@@ -443,7 +445,7 @@ function groupTabs(report: ReportExport, config: ReportConfig): Map<GroupTab, Gr
 					source: 'Manually added',
 					distanceMetres: add.distanceMetres,
 					record,
-					...(tab === NEARBY_NSIPS ? { nsip: nsipFields(add.name, add.reason) } : {})
+					...(tab === NEARBY_NSIPS ? { nsip: nsipFields(add.name, addedConsulteeReason(add), add.distanceMetres) } : {})
 				},
 				tab,
 				config
@@ -471,7 +473,7 @@ function groupTabs(report: ReportExport, config: ReportConfig): Map<GroupTab, Gr
 					distanceMetres: undefined,
 					record: undefined,
 					removed: true,
-					...(tab === NEARBY_NSIPS ? { nsip: nsipFields(removal.name, whyIdentified) } : {})
+					...(tab === NEARBY_NSIPS ? { nsip: nsipFields(removal.name, whyIdentified, undefined) } : {})
 				},
 				tab,
 				config
@@ -567,26 +569,24 @@ function consulteeList(
 	];
 }
 
-/** An NSIP's own fields, in order - the NSIPs tab's metadata and the Summary's list's columns. */
-const NSIP_FIELDS = ['Name', 'Number', 'Type', 'Sub-type', 'Query'] as const;
-
-/** The query that found a Nearby NSIP - the buffer it's within, "35km buffer". */
-function nsipQuery(match: ConsulteeMatch): string {
-	return match.reasons
-		.filter((reason): reason is Extract<ConsulteeReason, { type: 'nearbyNsip' }> => reason.type === 'nearbyNsip')
-		.map((reason) => `${distanceText(reason.radiusMetres)} buffer`)
-		.join('\n');
-}
-
 /**
- * An NSIP's own fields (NSIP_FIELDS): its project name and case reference from the name it's listed
- * under, its type and sub-type from that reference (see nsipType), and `query` - how it was found,
- * or the reason given for adding it.
+ * An NSIP's own fields - the NSIPs tab's metadata, its columns in the order config/report.yaml lists
+ * them: its case reference and project name from the name it's listed under, its type and sub-type
+ * from that reference (see nsipType), why it's in the report - as the other tabs' Why identified
+ * column says it - and how far it is from the site, in km to 2 places (none when not measured: one
+ * added from beyond the run's reach, or removed). Its Stage comes from its row (report-zip.ts).
  */
-function nsipFields(name: string, query: string): Metadata {
+function nsipFields(name: string, whyIdentified: string, distanceMetres: number | undefined): Metadata {
 	const { projectName, caseReference } = splitNsipName(name);
 	const { type, subType } = nsipType(caseReference);
-	return { Name: projectName, Number: caseReference ?? null, Type: type, 'Sub-type': subType, Query: query };
+	return {
+		Reference: caseReference ?? null,
+		Name: projectName,
+		Type: type,
+		'Sub-type': subType,
+		'Why identified': whyIdentified,
+		'Distance (km)': distanceMetres === undefined ? null : Math.round(distanceMetres / 10) / 100
+	};
 }
 
 /**
@@ -602,28 +602,6 @@ export function nearestBufferKm(match: ConsulteeMatch, ruleset: Ruleset): number
 			: []
 	);
 	return buffers.length > 0 ? Math.min(...buffers) : undefined;
-}
-
-/**
- * The Summary's list of national infrastructure projects - the report's NSIPs: those found, nearest
- * first, then those added by hand - each with its own fields (see nsipFields).
- */
-function nsipList(report: ReportExport): Cell[][] {
-	const nsips = [
-		...report.identified
-			.filter(isNearbyNsip)
-			.map((match) => nsipFields(match.feature.properties.consultee ?? '', nsipQuery(match))),
-		...report.added.filter((add) => add.category === NEARBY_NSIPS).map((add) => nsipFields(add.name, add.reason))
-	];
-	return [
-		[bold('List of National infrastructure projects')],
-		headerRow(NSIP_FIELDS),
-		...nsips.map((fields): Cell[] =>
-			NSIP_FIELDS.map((field) =>
-				field === 'Query' ? { value: String(fields.Query), wrap: true } : text(fields[field] as string | null)
-			)
-		)
-	];
 }
 
 function summarySheet(
@@ -680,9 +658,7 @@ function summarySheet(
 		[],
 		...consulteeList('Added consultees', report.added, report.labels),
 		[],
-		...consulteeList('Removed consultees', report.removed, report.labels),
-		[],
-		...nsipList(report)
+		...consulteeList('Removed consultees', report.removed, report.labels)
 	];
 }
 

@@ -141,18 +141,20 @@ tabs:
       Cheshire brine subsidence district: { summary: Cheshire brine subsidence district }
 
   NSIPs:
-    # its own fields alone (see NSIP_FIELDS in workbook.ts): the project, its case reference, its
-    # type and sub-type from that reference, its stage as CBOS last gave it, and the query that
-    # found it - "35km buffer"
+    # its own fields alone (see nsipFields in workbook.ts): its case reference, the project, its
+    # type and sub-type from that reference, its stage as CBOS last gave it, why it's in the report
+    # ("Another NSIP within 35km of the site", or the reason it was added) and its distance from
+    # the site. The Summary tab gives only their count
     columns: []
     # as far as config/nearby-consultees.yaml's nsipRadiusKm looks, so the cases found fit the map
     mapKm: 35
     metadata:
+      Reference: Reference
       Name: Name
-      Number: Number
       Type: Type
       Sub-type: Sub-type
       Stage: Stage
-      Query: Query
+      Why identified: Why identified
+      Distance (km): Distance (km)
     categories:
       NSIPs: { summary: National infrastructure projects }
