@@ -291,9 +291,11 @@ describe('report download', () => {
 			.filter(([name]) => name.startsWith('xl/'))
 			.map(([, data]) => strFromU8(data))
 			.join('');
-		// the NSIPs tab: each one's name, number, type, sub-type, stage and the query that found it
+		// the NSIPs tab: each one's reference, name, type, sub-type, stage, why it's in the report and
+		// its distance from the site
 		for (const text of [
 			'name="NSIPs"',
+			'Reference',
 			'Neighbouring Solar Farm',
 			'EN010200',
 			'Energy',
@@ -302,11 +304,14 @@ describe('report download', () => {
 			'Pre-Examination',
 			// the one added by hand has its stage too
 			'Decision',
-			'10km buffer',
-			'Query'
+			'Why identified',
+			'Another NSIP within 10km of the site',
+			'Distance (km)'
 		]) {
 			assert.ok(xml.includes(text), text);
 		}
+		// the Summary only counts them
+		assert.ok(!xml.includes('List of National infrastructure projects'));
 		const nsips = pdfTextLines(Buffer.from(files['maps/02 NSIPs.pdf']));
 		assert.ok(nsips.includes('NSIPs: 3 in the report'));
 		// with the distance they were looked for within drawn around the site
