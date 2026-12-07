@@ -25,6 +25,12 @@
 		}) }}
 	{% endif %}
 
+	{% if rows.length === 1 %}
+			<p class="govuk-body">There is <b>1</b> consultee identified.</p>
+	{% else %}
+		<p class="govuk-body">There are <b>{{ rows.length }}</b> consultees identified.</p>
+	{% endif %}
+
 	{% set mapRegionLabel = mapRegionLabel %}
 	{% set staticMapSrc = staticMapSrc %}
 	{% set staticMapAlt = staticMapAlt %}

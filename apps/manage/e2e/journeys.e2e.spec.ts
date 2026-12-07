@@ -457,7 +457,7 @@ test.describe('manage journeys', () => {
 		// past the fifth name the rest sit behind a closed "Show more" (still in the DOM);
 		// opening swaps the toggle to "Show less", which the CSS moves below the last name
 		if (expectedTotal > 5) {
-			await expect(returnedValue.getByText('Show more')).toBeVisible();
+			await expect(returnedValue.getByText(`Show all ${expectedTotal} consultees`)).toBeVisible();
 			await returnedValue.locator('.pins-show-more__more').click();
 			const details = returnedValue.locator('details.pins-show-more');
 			await expect(details).toHaveAttribute('open', '');
