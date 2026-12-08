@@ -7,7 +7,7 @@ a cut-off may be included, never missed. The service would rather consult one bo
 miss one.
 
 The whole picture - what is simplified, every margin, and what the maps draw instead - is in
-docs/data/distances-and-geometry.md.
+the "Distances, buffers and simplification" Confluence page.
 """
 
 SIMPLIFY_TOLERANCE_METRES = 10
