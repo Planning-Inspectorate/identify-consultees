@@ -10,6 +10,7 @@ import {
 	consulteeLabelsIconId,
 	createConsulteeLabelsPlugin,
 	datasetSourceId,
+	ignoreSelectedHighlightIconPlacement,
 	isNarrowPointSet,
 	labelGeometryOf,
 	labelPointCollection,
@@ -82,6 +83,7 @@ function fakeMaplibre(styleLayers = []) {
 		addLayer: mock.fn((layer) =>
 			layers.set(layer.id, { ...layer, layout: { visibility: 'visible', ...layer.layout } })
 		),
+		getLayoutProperty: (id, property) => layers.get(id)?.layout?.[property],
 		setLayoutProperty: mock.fn((id, property, value) => {
 			const layer = layers.get(id);
 			if (layer) {
@@ -688,10 +690,11 @@ describe('consulteeLabelLayer', () => {
 		assert.equal(layer.layout['symbol-placement'], 'point');
 	});
 
-	test("anchors a point sublayer's label under its dot", () => {
+	test("anchors a point sublayer's label below its dot", () => {
 		const layer = consulteeLabelLayer(DATASET, POINT_SUBLAYER, options);
 		assert.equal(layer.layout['text-anchor'], 'top');
 		assert.deepEqual(layer.layout['text-offset'], [0, 0.8]);
+		assert.equal(layer.layout['text-allow-overlap'], undefined);
 	});
 
 	test('treats an svg-symbol sublayer as a point and tolerates a sublayer without a filter', () => {
@@ -761,6 +764,36 @@ describe('siblingVisible', () => {
 	test('a sibling layer without a layout counts as visible', () => {
 		const map = fakeMaplibre([{ id: 'consultee-areas-identified-0', source: 'src' }]);
 		assert.equal(siblingVisible(map, DATASET, AREA_SUBLAYER), true);
+	});
+});
+
+describe('ignoreSelectedHighlightIconPlacement', () => {
+	test('sets icon-ignore-placement on each existing selected symbol highlight once', () => {
+		const highlightId = 'selected-highlight-consultee-areas-identified-1-symbol';
+		const map = fakeMaplibre([{ id: highlightId, type: 'symbol', layout: {} }]);
+
+		ignoreSelectedHighlightIconPlacement(map, [
+			{ layerId: 'consultee-areas-identified-1' },
+			{ layerId: 'consultee-areas-identified-1' },
+			{ layerId: 'project-site' },
+			{},
+			undefined
+		]);
+
+		assert.equal(map.layers.get(highlightId).layout['icon-ignore-placement'], true);
+		assert.equal(map.setLayoutProperty.mock.calls.length, 1);
+		assert.deepEqual(map.setLayoutProperty.mock.calls[0].arguments, [highlightId, 'icon-ignore-placement', true]);
+
+		ignoreSelectedHighlightIconPlacement(map, [{ layerId: 'consultee-areas-identified-1' }]);
+		assert.equal(map.setLayoutProperty.mock.calls.length, 1);
+	});
+
+	test('tolerates missing selection data, maps, methods and highlight layers', () => {
+		ignoreSelectedHighlightIconPlacement();
+		ignoreSelectedHighlightIconPlacement(null, null);
+		ignoreSelectedHighlightIconPlacement(fakeMaplibre(), null);
+		ignoreSelectedHighlightIconPlacement({ getLayer: () => ({}) }, [{ layerId: 'consultee-areas-identified-1' }]);
+		ignoreSelectedHighlightIconPlacement(fakeMaplibre(), [{ layerId: 'consultee-areas-identified-1' }]);
 	});
 });
 
@@ -1016,13 +1049,27 @@ describe('ConsulteeLabelsInit', () => {
 
 		assert.equal(map.on.mock.calls[0].arguments[0], 'idle');
 		assert.ok(map.layers.get(LABEL_0));
-		for (const event of ['map:ready', 'datasets:ready', 'datasets:changed']) {
+		for (const event of ['map:ready', 'datasets:ready', 'datasets:changed', 'interact:selectionchange']) {
 			assert.equal(eventBus.listenerCount(event), 1, event);
 		}
 
+		const highlightId = 'selected-highlight-consultee-areas-identified-1-symbol';
+		eventBus.emit('interact:selectionchange');
+		eventBus.emit('interact:selectionchange', {
+			selectedFeatures: [{ layerId: 'consultee-areas-identified-1' }]
+		});
+		// Defra creates the highlight after emitting selectionchange on the first selection.
+		map.addLayer({ id: highlightId, type: 'symbol', source: 'geojson-consultee-areas' });
+		await Promise.resolve();
+		assert.equal(map.layers.get(highlightId).layout['icon-ignore-placement'], true);
+
+		eventBus.emit('interact:selectionchange', {
+			selectedFeatures: [{ layerId: 'consultee-areas-identified-1' }]
+		});
 		compat.render(null, container);
 		await flushEffects();
 		assert.equal(eventBus.listenerCount('map:ready'), 0);
+		assert.equal(eventBus.listenerCount('interact:selectionchange'), 0);
 		assert.equal(pluginConfig.mlMap, undefined);
 		assert.equal(map.off.mock.calls[0].arguments[0], 'idle');
 	});
@@ -1074,6 +1121,9 @@ describe('ConsulteeLabelsInit', () => {
 		await waitFor(() => eventBus.listenerCount('datasets:ready') === 1);
 		eventBus.emit('map:ready', { map });
 		eventBus.emit('datasets:ready', {});
+		eventBus.emit('interact:selectionchange', {
+			selectedFeatures: [{ layerId: 'consultee-areas-identified-1' }]
+		});
 		assert.equal(map.addLayer.mock.calls.length, 0); // no pluginConfig - nothing to label
 	});
 
