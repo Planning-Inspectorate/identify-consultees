@@ -584,6 +584,34 @@ export function syncConsulteeLabels(map, pluginConfig) {
 }
 
 /**
+ * Let consultee labels participate in placement when they collide with Defra's
+ * selected-feature icon. Defra names selected symbol highlights from the selected
+ * feature's layer id (`selected-highlight-<layerId>-symbol`); non-symbol selections
+ * have no matching highlight symbol and are ignored. These needs to be handled
+ * after the highlight layers have been created, but will no-op if they are not
+ * present yet.
+ *
+ * @param {object | undefined} map - the MapLibre map
+ * @param {object[]} [selectedFeatures] - entries from `interact:selectionchange`
+ */
+export function ignoreSelectedHighlightIconPlacement(map, selectedFeatures = []) {
+	if (!(typeof map?.getLayer === 'function')) {
+		return;
+	}
+	const highlightLayerIds = new Set(
+		(selectedFeatures ?? [])
+			.map(({ layerId } = {}) => layerId && `selected-highlight-${layerId}-symbol`)
+			.filter(Boolean)
+	);
+
+	for (const id of highlightLayerIds) {
+		if (map.getLayer(id) && map.getLayoutProperty?.(id, 'icon-ignore-placement') !== true) {
+			map.setLayoutProperty?.(id, 'icon-ignore-placement', true);
+		}
+	}
+}
+
+/**
  * The "Consultee names" button's toggle: flips the shared labels flag on the map
  * instance (the button's pressed state follows via pluginState's own store),
  * reapplies visibility, and announces the change to screen readers.
@@ -614,6 +642,14 @@ export function ConsulteeLabelsInit({ pluginConfig, services, mapProvider }) {
 
 	useEffect?.(() => {
 		const ensure = () => syncConsulteeLabels(pluginConfig?.mlMap ?? mapProvider?.map, pluginConfig);
+		const ignoreSelectionIconPlacement = ({ selectedFeatures } = {}) => {
+			const apply = () =>
+				ignoreSelectedHighlightIconPlacement(pluginConfig?.mlMap ?? mapProvider?.map, selectedFeatures);
+			apply();
+			// Defra emits interact:selectionchange before its highlight effect creates the first
+			// symbol layer. The microtask runs after that effect queue, but before paint.
+			queueMicrotask(apply);
+		};
 		const attach = (map) => {
 			if (!map || !pluginConfig || pluginConfig.mlMap === map) {
 				return;
@@ -627,11 +663,13 @@ export function ConsulteeLabelsInit({ pluginConfig, services, mapProvider }) {
 		eventBus?.on?.('map:ready', onReady);
 		eventBus?.on?.('datasets:ready', ensure);
 		eventBus?.on?.('datasets:changed', ensure);
+		eventBus?.on?.('interact:selectionchange', ignoreSelectionIconPlacement);
 		attach(mapProvider?.map);
 		return () => {
 			eventBus?.off?.('map:ready', onReady);
 			eventBus?.off?.('datasets:ready', ensure);
 			eventBus?.off?.('datasets:changed', ensure);
+			eventBus?.off?.('interact:selectionchange', ignoreSelectionIconPlacement);
 			pluginConfig.mlMap?.off?.('idle', ensure);
 			pluginConfig.mlMap = undefined;
 		};
