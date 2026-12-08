@@ -41,10 +41,10 @@ export interface Config extends BaseConfig {
 	// whether the admin pages can change the reference data - upload files, load them, clear a
 	// quarter - or only report what's there. On for Dev and Test (REFERENCE_DATA_CHANGES_ENABLED,
 	// reference_data_changes_enabled in their tfvars) and locally; Training and Prod are loaded by
-	// the Load and Promote reference data pipelines instead (see docs/data/data-model.md)
+	// the Load and Promote reference data pipelines instead (see the "Data model and loading" Confluence page)
 	referenceDataChanges: boolean;
 	// whether the QA-only test hooks answer: /error-test, ?test-fail=, and the ruleset
-	// picker's failRuleset param (see docs/error-pages.md). Dev and Test only, plus a
+	// picker's failRuleset param (see the "Error pages and how to trigger them" Confluence page). Dev and Test only, plus a
 	// local process. Training and Prod refuse them, and QA_TOOLS_ENABLED cannot turn them on.
 	qaTools: boolean;
 	// the hours of the day, UK time, the app imports every CBOS boundary on its own - as the admin

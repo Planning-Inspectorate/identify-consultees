@@ -8,7 +8,7 @@
 #   defaultRadiusKm  - the distance for any category not listed below. More than 0.
 #   categories       - a distance in km for each consultee category. 0 means never show that
 #                      category as nearby. Names must match consultee_area.consulteeCategory exactly
-#                      (see docs/data/reference-data.md).
+#                      (see the "Reference data" Confluence page).
 #   nsipRadiusKm     - how far from the site another case's boundary can be for it to be a Nearby
 #                      NSIP - in the report, like a consultee a ruleset identified. Each case counts
 #                      once, by its most recently received shapefile. 0 means none are looked for;

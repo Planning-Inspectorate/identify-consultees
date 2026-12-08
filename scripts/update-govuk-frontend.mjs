@@ -13,7 +13,7 @@
  *   5. `npm run build` in apps/manage — the fingerprinted `style`/`govuk-frontend`
  *      assets and `config-middleware.ts` regenerate against the new version
  *
- * See docs/update-govuk-frontend.md for the review/commit steps that follow.
+ * See the "Updating GOV.UK Frontend" Confluence page for the review/commit steps that follow.
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
