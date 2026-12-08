@@ -69,12 +69,12 @@
     {% for group in groups %}
         {% set form %}
             <p class="govuk-body-s">{{ group.categories }}</p>
-            {{ uploadForm(group.slug, "Upload " ~ group.name, "The " ~ group.name ~ " file", "Up to 1GB.", group) }}
+            {{ uploadForm(group.slug, "Upload " ~ group.name, "The " ~ group.name ~ " file", "Up to 2GB.", group) }}
         {% endset %}
         {{ govukDetails({ summaryText: group.name, html: form }) }}
     {% endfor %}
     {% set another %}
-        {{ uploadForm("another", "Upload", "A file", "Up to 1GB. Saved under its own name.") }}
+        {{ uploadForm("another", "Upload", "A file", "Up to 2GB. Saved under its own name.") }}
     {% endset %}
     {{ govukDetails({ summaryText: "Another file", html: another }) }}
 {% endblock %}

@@ -21,7 +21,7 @@ export type BlobUploader = (filePath: string, blobName: string, blobStoreConfig:
 // large reference data exports (the full combined reference data is over 500MB) are the
 // motivating use case - see packages/database/src/seed/import-from-blob.ts - but this isn't
 // restricted to one file type.
-export const MAX_UPLOAD_BYTES = 1024 * 1024 * 1024;
+export const MAX_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024;
 
 /**
  * The size of each part the page's script sends a file in (public/javascripts/blob-upload.js).
@@ -237,7 +237,7 @@ export function buildRunUploadToBlob(
 			return res.render(VIEW, viewModel);
 		}
 		if (!file) {
-			viewModel.error = 'Select a file to upload (up to 1GB).';
+			viewModel.error = 'Select a file to upload (up to 2GB).';
 			return res.render(VIEW, viewModel);
 		}
 

@@ -209,8 +209,8 @@ describe('admin upload to blob', () => {
 		it('gives every part an id of the same length, in order', () => {
 			assert.equal(Buffer.from(blockId(7), 'base64').toString(), 'block-000007');
 			assert.equal(blockId(0).length, blockId(MAX_BLOCKS - 1).length);
-			// a 1GB file in 8MB parts
-			assert.equal(MAX_BLOCKS, 128);
+			// a 2GB file in 8MB parts
+			assert.equal(MAX_BLOCKS, 256);
 		});
 
 		it('stages a part as a block of the blob', async () => {
@@ -230,7 +230,7 @@ describe('admin upload to blob', () => {
 			['a name that is a path', { name: '../data.geojson', block: '0' }, part, /can not be uploaded/],
 			['a part number that is not one', { name: 'data.geojson', block: 'x' }, part, /can not be uploaded/],
 			['a negative part', { name: 'data.geojson', block: '-1' }, part, /can not be uploaded/],
-			['a part past a 1GB file', { name: 'data.geojson', block: String(MAX_BLOCKS) }, part, /can not be uploaded/],
+			['a part past a 2GB file', { name: 'data.geojson', block: String(MAX_BLOCKS) }, part, /can not be uploaded/],
 			['an empty part', { name: 'data.geojson', block: '0' }, Buffer.alloc(0), /empty part/],
 			['a part that was not raw bytes', { name: 'data.geojson', block: '0' }, {}, /empty part/]
 		] as const) {
@@ -259,7 +259,7 @@ describe('admin upload to blob', () => {
 			['no body', undefined],
 			['a name that is a path', { name: 'a/b', blocks: 1 }],
 			['no parts', { name: 'data.geojson', blocks: 0 }],
-			['more parts than a 1GB file', { name: 'data.geojson', blocks: MAX_BLOCKS + 1 }],
+			['more parts than a 2GB file', { name: 'data.geojson', blocks: MAX_BLOCKS + 1 }],
 			['a part count that is not a number', { name: 'data.geojson', blocks: '2' }]
 		] as const) {
 			it(`refuses to commit ${title}`, async () => {
