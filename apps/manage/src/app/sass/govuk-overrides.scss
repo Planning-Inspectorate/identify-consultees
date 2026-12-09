@@ -64,6 +64,12 @@
 	margin-bottom: 0;
 }
 
+// The consultee page's Identified column may contain a bullet list, remove the
+// bottom margin to avoid a large gap after the list, pushing the whole row down
+.govuk-table__cell > .govuk-list--bullet:last-of-type {
+	margin-bottom: 0;
+}
+
 // The category page's consultee tables (consultees/view.njk): govuk tables
 // top-align cell contents, which reads as ragged once a reason wraps onto a
 // second line - centre every cell's contents on the row instead, headers

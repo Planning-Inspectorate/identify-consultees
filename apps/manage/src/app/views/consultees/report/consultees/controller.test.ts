@@ -31,7 +31,10 @@ function realProjectRow(overrides: Record<string, unknown> = {}) {
 
 function parishMatchRow(id = matchId, consultee = 'Little Snoring Parish Council', distanceMetres = 0) {
 	return {
-		reasons: [{ type: 'condition' as const, conditionId: 'b_host_parish_town_community_councils' }],
+		reasons: [
+			{ type: 'condition' as const, conditionId: 'a_bordering_community_councils_bordering_b_host_community_councils' },
+			{ type: 'condition' as const, conditionId: 'b_host_parish_town_community_councils' }
+		],
 		id,
 		geometryType: 'MultiLineString',
 		consulteeCategory: 'Parish, town and community councils',
@@ -129,6 +132,7 @@ describe('report consultees change page', () => {
 		assert.strictEqual(viewModel.rows[0].name, 'Little Snoring Parish Council');
 		// the reason the function gave, as the ruleset condition's own description
 		assert.deepStrictEqual(viewModel.rows[0].identified, [
+			'"A" Community Councils bordering "B" host Community Councils',
 			'"B" host Parish / Town / Community Councils: intersects the site'
 		]);
 		assert.strictEqual(
@@ -159,6 +163,73 @@ describe('report consultees change page', () => {
 		assert.doesNotMatch(html, /Removed consultees/);
 		// the table opens sorted by distance - the Distance header carries the sorted aria-sort
 		assert.match(html, /aria-sort="ascending"[^>]*>\s*Distance/);
+		// multiple identified reasons render as a bullet list and one plain sort key
+		assert.match(
+			html,
+			/<ul class="govuk-list govuk-list--bullet">\s*<li>&quot;A&quot; Community Councils bordering &quot;B&quot; host Community Councils<\/li>\s*<li>&quot;B&quot; host Parish \/ Town \/ Community Councils: intersects the site<\/li>\s*<\/ul>/
+		);
+		assert.match(
+			html,
+			/data-sort-value="&quot;A&quot; Community Councils bordering &quot;B&quot; host Community Councils&quot;B&quot; host Parish \/ Town \/ Community Councils: intersects the site"/
+		);
+	});
+
+	it('should render one- and two-reason parish rows with the correct sort values', async () => {
+		const nunjucks = configureNunjucks();
+		const mockRes = {
+			status: mock.fn(() => mockRes),
+			render: mock.fn((view, data) => nunjucks.render(view, data))
+		};
+		const oneReasonParish = {
+			...parishMatchRow(matchId, 'One Reason Parish', 100),
+			reasons: [{ type: 'condition' as const, conditionId: 'b_host_parish_town_community_councils' }]
+		};
+		const twoReasonParish = parishMatchRow(otherMatchId, 'Two Reason Parish', 200);
+		await handlerFor(dbReturning([[realProjectRow()], [oneReasonParish, twoReasonParish]]))(
+			{
+				params: { caseId: realProjectId },
+				query: { ruleset: 'england-wales-post-20240430', category: 'Parish, town and community councils' }
+			},
+			mockRes
+		);
+
+		const viewModel = mockRes.render.mock.calls[0].arguments[1];
+		assert.strictEqual(viewModel.rows.length, 2);
+		assert.deepStrictEqual(viewModel.rows[0].identified, [
+			'"B" host Parish / Town / Community Councils: intersects the site'
+		]);
+		assert.deepStrictEqual(viewModel.rows[1].identified, [
+			'"A" Community Councils bordering "B" host Community Councils',
+			'"B" host Parish / Town / Community Councils: intersects the site'
+		]);
+
+		const html = mockRes.render.mock.calls[0].result as string;
+		const tbodyIndex = html.indexOf('<tbody');
+		const oneReasonNameIndex = html.indexOf('One Reason Parish', tbodyIndex);
+		const oneReasonRow = html.slice(
+			html.lastIndexOf('<tr', oneReasonNameIndex),
+			html.indexOf('</tr>', oneReasonNameIndex) + 5
+		);
+		assert.match(
+			oneReasonRow,
+			/data-sort-value="&quot;B&quot; host Parish \/ Town \/ Community Councils: intersects the site"/
+		);
+		assert.match(oneReasonRow, /&quot;B&quot; host Parish \/ Town \/ Community Councils: intersects the site<br>/);
+		assert.doesNotMatch(oneReasonRow, /govuk-list--bullet/);
+
+		const twoReasonNameIndex = html.indexOf('Two Reason Parish', tbodyIndex);
+		const twoReasonRow = html.slice(
+			html.lastIndexOf('<tr', twoReasonNameIndex),
+			html.indexOf('</tr>', twoReasonNameIndex) + 5
+		);
+		assert.match(
+			twoReasonRow,
+			/data-sort-value="&quot;A&quot; Community Councils bordering &quot;B&quot; host Community Councils&quot;B&quot; host Parish \/ Town \/ Community Councils: intersects the site"/
+		);
+		assert.match(
+			twoReasonRow,
+			/<ul class="govuk-list govuk-list--bullet">\s*<li>&quot;A&quot; Community Councils bordering &quot;B&quot; host Community Councils<\/li>\s*<li>&quot;B&quot; host Parish \/ Town \/ Community Councils: intersects the site<\/li>\s*<\/ul>/
+		);
 	});
 
 	it('should flag a "Remove selected consultees" submit that ticked nothing, staying on the page', async () => {
