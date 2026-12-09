@@ -15,7 +15,7 @@
 #                            in ?ruleset= links, is always the file name, kebab-cased.
 #   consulteeTypes         - what each Consultee Type(s) wording in the CSVs matches in the reference
 #                            data: its consultee categories (consultee_area.consulteeCategory - see
-#                            the "Reference data" Confluence page), and for a bordering condition the
+#                            the "Data model and loading" Confluence page), and for a bordering condition the
 #                            category of the host area it borders. Wordings are compared ignoring
 #                            case and repeated spaces.
 #   logic                  - what each Logic wording in the CSVs means:
