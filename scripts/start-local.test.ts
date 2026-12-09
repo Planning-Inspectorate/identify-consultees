@@ -9,16 +9,20 @@ import { describe, mock, test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
 	commandWorks,
+	countConsulteeAreas,
 	ensureEnvFiles,
 	ensureFunctionApiKey,
 	ensurePythonEnvironment,
 	ensurePythonFunctionUrl,
 	exists,
+	findPython,
 	isCleanShutdown,
 	main,
+	pathKey,
 	repairLocalSqlPort,
 	run,
 	startPythonFunction,
+	stopProcess,
 	waitForPort
 } from './start-local.ts';
 
@@ -279,11 +283,25 @@ describe('ensurePythonEnvironment', () => {
 		});
 	});
 
-	test('falls back to python3 when python3.14 is not installed', async () => {
+	test('falls back to python3 when python3.14 is not installed, with a warning', async () => {
+		const warn = mock.method(console, 'warn', () => {});
+		try {
+			await withTempDir(async (dir) => {
+				const { deps, calls } = pythonDeps(dir, { commandWorks: async (command: string) => command === 'python3' });
+				await ensurePythonEnvironment(deps);
+				assert.match(calls[0], /^python3 -m venv /);
+				assert.ok((warn.mock.calls[0].arguments[0] as string).includes('Python 3.14 not found'));
+			});
+		} finally {
+			warn.mock.restore();
+		}
+	});
+
+	test('uses the py launcher for 3.14 on Windows', async () => {
 		await withTempDir(async (dir) => {
-			const { deps, calls } = pythonDeps(dir, { commandWorks: async () => false });
+			const { deps, calls } = pythonDeps(dir, { platform: 'win32' });
 			await ensurePythonEnvironment(deps);
-			assert.match(calls[0], /^python3 -m venv /);
+			assert.match(calls[0], /^py -3\.14 -m venv /);
 		});
 	});
 
@@ -294,6 +312,47 @@ describe('ensurePythonEnvironment', () => {
 			assert.equal(calls.length, 1);
 			assert.match(calls[0], /Scripts.*python\.exe -m pip install/);
 		});
+	});
+});
+
+describe('findPython', () => {
+	test('asks each candidate for its version, in order', async () => {
+		const asked: string[] = [];
+		const found = await findPython('darwin', async (command, args) => {
+			asked.push(`${command} ${args.join(' ')}`);
+			return true;
+		});
+		assert.deepEqual(found, { command: 'python3.14', args: [] });
+		assert.deepEqual(asked, ['python3.14 --version']);
+	});
+
+	test('falls back to python on Windows when the launcher has no 3.14', async () => {
+		const warn = mock.method(console, 'warn', () => {});
+		try {
+			const found = await findPython('win32', async (command) => command === 'python');
+			assert.deepEqual(found, { command: 'python', args: [] });
+		} finally {
+			warn.mock.restore();
+		}
+	});
+
+	test('says how to install Python when there is none, per platform', async () => {
+		await assert.rejects(
+			findPython('win32', async () => false),
+			/python\.org/
+		);
+		await assert.rejects(
+			findPython('darwin', async () => false),
+			/brew install python@3\.14/
+		);
+	});
+});
+
+describe('pathKey', () => {
+	test("finds the environment's own spelling, defaulting to PATH", () => {
+		assert.equal(pathKey({ Path: 'C:\\Windows' }), 'Path');
+		assert.equal(pathKey({ PATH: '/usr/bin' }), 'PATH');
+		assert.equal(pathKey({}), 'PATH');
 	});
 });
 
@@ -364,6 +423,28 @@ describe('startPythonFunction', () => {
 			);
 		} finally {
 			warn.mock.restore();
+		}
+	});
+
+	test("puts the venv on Windows' own Path rather than adding a second PATH, and copes with none", async () => {
+		for (const [env, key, rest] of [
+			[{ Path: 'C:\\Windows' }, 'Path', 'C:\\Windows'],
+			[{}, 'PATH', '']
+		] as const) {
+			let options: Record<string, unknown> | undefined;
+			const spawnSpy = ((_command: string, _args: string[], spawnOptions: object) => {
+				options = spawnOptions as Record<string, unknown>;
+				return new EventEmitter() as ChildProcess;
+			}) as typeof spawn;
+			await startPythonFunction(
+				functionDeps({ spawnImpl: spawnSpy, platform: 'win32', env: env as NodeJS.ProcessEnv })
+			);
+			const childEnv = options!.env as Record<string, string>;
+			assert.deepEqual(
+				Object.keys(childEnv).filter((name) => name.toUpperCase() === 'PATH'),
+				[key]
+			);
+			assert.ok(childEnv[key].includes('Scripts') && childEnv[key].endsWith(rest));
 		}
 	});
 });
@@ -460,12 +541,16 @@ describe('main', () => {
 			deps: {
 				ensureEnvFiles: async () => calls.push('env'),
 				run: async (command: string, args: string[]) => calls.push(`${command} ${args.join(' ')}`),
+				commandWorks: async () => true,
 				waitForPort: async (port: number) => calls.push(`wait ${port}`),
+				countConsulteeAreas: async () => 0,
 				startPythonFunction: async () => {
 					calls.push('python-function');
 					return fakeChild({ code: 0 });
 				},
+				stopProcess: (child: ChildProcess) => child.kill('SIGTERM'),
 				sleep: async () => calls.push('sleep'),
+				argv: [] as string[],
 				...overrides
 			},
 			calls
@@ -514,6 +599,103 @@ describe('main', () => {
 		} finally {
 			log.mock.restore();
 		}
+	});
+
+	test("stops before anything else when Docker isn't running", async () => {
+		const { deps, calls } = mainDeps({ commandWorks: async () => false });
+		await assert.rejects(main(deps), /Docker isn't running/);
+		assert.deepEqual(calls, ['env']);
+	});
+
+	test('keeps a database that already has consultee areas, unless --reseed', async () => {
+		const log = mock.method(console, 'log', () => {});
+		try {
+			let counted = 0;
+			const { deps, calls } = mainDeps({
+				countConsulteeAreas: async () => {
+					counted += 1;
+					return 18258;
+				}
+			});
+			await main(deps);
+			assert.ok(!calls.includes('npm run db-seed'));
+			assert.ok(log.mock.calls.some((call) => (call.arguments[0] as string).includes('18258 consultee areas')));
+
+			const { deps: reseed, calls: reseedCalls } = mainDeps({
+				countConsulteeAreas: async () => {
+					counted += 1;
+					return 18258;
+				},
+				argv: ['--reseed']
+			});
+			await main(reseed);
+			assert.ok(reseedCalls.includes('npm run db-seed'));
+			assert.equal(counted, 1);
+		} finally {
+			log.mock.restore();
+		}
+	});
+});
+
+describe('countConsulteeAreas', () => {
+	function counting(outcome: { stdout?: string; code?: number; error?: boolean; noStdout?: boolean }) {
+		let spawned: { command: string; args: string[] } | undefined;
+		const spawnImpl = ((command: string, args: string[]) => {
+			spawned = { command, args };
+			const child = new EventEmitter() as ChildProcess & { stdout: EventEmitter | null };
+			child.stdout = outcome.noStdout ? null : new EventEmitter();
+			queueMicrotask(() => {
+				if (outcome.error) return void child.emit('error', new Error('ENOENT'));
+				if (outcome.stdout) child.stdout?.emit('data', Buffer.from(outcome.stdout));
+				child.emit('exit', outcome.code ?? 0, null);
+			});
+			return child;
+		}) as unknown as typeof spawn;
+		return { spawnImpl, spawned: () => spawned };
+	}
+
+	test('reads the count from sqlcmd inside the container', async () => {
+		const { spawnImpl, spawned } = counting({ stdout: '18258\n' });
+		assert.equal(await countConsulteeAreas(spawnImpl), 18258);
+		assert.equal(spawned()!.command, 'docker');
+		assert.deepEqual(spawned()!.args.slice(0, 4), ['exec', 'identify-consultees-mssql', 'sh', '-c']);
+	});
+
+	test("is 0 when it can't tell: a failed query, odd output, no output or no docker", async () => {
+		assert.equal(
+			await countConsulteeAreas(counting({ stdout: "Invalid object name 'consultee_area'", code: 1 }).spawnImpl),
+			0
+		);
+		assert.equal(await countConsulteeAreas(counting({ stdout: 'not a number' }).spawnImpl), 0);
+		assert.equal(await countConsulteeAreas(counting({ noStdout: true }).spawnImpl), 0);
+		assert.equal(await countConsulteeAreas(counting({ error: true }).spawnImpl), 0);
+	});
+});
+
+describe('stopProcess', () => {
+	test('kills the whole tree with taskkill on Windows, and signals the child elsewhere', () => {
+		const spawned: string[][] = [];
+		const taskkills: EventEmitter[] = [];
+		const spawnImpl = ((command: string, args: string[]) => {
+			spawned.push([command, ...args]);
+			const process = new EventEmitter();
+			taskkills.push(process);
+			return process;
+		}) as unknown as typeof spawn;
+		const signals: string[] = [];
+		const child = (pid?: number) =>
+			Object.assign(new EventEmitter(), {
+				pid,
+				kill: (signal: string) => signals.push(signal)
+			}) as unknown as ChildProcess;
+
+		stopProcess(child(4242), 'win32', spawnImpl);
+		assert.deepEqual(spawned, [['taskkill', '/pid', '4242', '/T', '/F']]);
+		// a taskkill that can't start is ignored: the app is exiting anyway
+		taskkills[0].emit('error', new Error('ENOENT'));
+		stopProcess(child(undefined), 'win32', spawnImpl);
+		stopProcess(child(7), 'darwin', spawnImpl);
+		assert.deepEqual(signals, ['SIGTERM', 'SIGTERM']);
 	});
 });
 
@@ -595,7 +777,7 @@ describe('running as a script', () => {
 		`;
 		const result = runHarness(harness);
 		assert.equal(result.status, 1);
-		assert.match(result.stderr, /exited with code 1/);
+		assert.match(result.stderr, /Docker isn't running/);
 	});
 
 	test('exits non-zero with the thrown value when it is not an Error', () => {
@@ -603,7 +785,18 @@ describe('running as a script', () => {
 			const { mock } = await import('node:test');
 			const { EventEmitter } = await import('node:events');
 			mock.module('node:child_process', {
-				exports: { spawn: () => { const c = new EventEmitter(); queueMicrotask(() => c.emit('error', 'spawn broke')); return c; } }
+				exports: {
+					// the first command (is Docker running?) succeeds, the next fails to spawn
+					spawn: (() => {
+						let calls = 0;
+						return () => {
+							const c = new EventEmitter();
+							const first = calls++ === 0;
+							queueMicrotask(() => (first ? c.emit('exit', 0, null) : c.emit('error', 'spawn broke')));
+							return c;
+						};
+					})()
+				}
 			});
 			mock.module('node:fs/promises', {
 				exports: {
