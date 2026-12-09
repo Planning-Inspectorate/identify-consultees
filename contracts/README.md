@@ -14,5 +14,5 @@ sides' contract tests pin to the same files:
   parses the request fixture and produces the response fixture.
 
 Changing the wire format means changing the fixture — which fails whichever
-side no longer speaks it. See `docs/screening-service.md` for the semantics
+side no longer speaks it. See [Screening](https://pins-ds.atlassian.net/wiki/spaces/AS2/pages/2843541578/Screening) (Confluence) for the semantics
 behind the fields.

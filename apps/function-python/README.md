@@ -50,4 +50,4 @@ ruff check . && pytest --cov --cov-branch --cov-fail-under=100   # database test
 }
 ```
 
-How the screening works: [`docs/screening-service.md`](../../docs/screening-service.md) and [`docs/data/screening-engine.md`](../../docs/data/screening-engine.md). How distances, buffers and borders are calculated, and what is simplified: [`docs/data/distances-and-geometry.md`](../../docs/data/distances-and-geometry.md).
+How the screening works: [Screening (Confluence)](https://pins-ds.atlassian.net/wiki/spaces/AS2/pages/2843541578/Screening) and [Screening (Confluence)](https://pins-ds.atlassian.net/wiki/spaces/AS2/pages/2843541578/Screening). How distances, buffers and borders are calculated, and what is simplified: [Distances, buffers and simplification (Confluence)](https://pins-ds.atlassian.net/wiki/spaces/AS2/pages/2843279566/Distances+buffers+and+simplification).
