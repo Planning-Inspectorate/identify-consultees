@@ -19,17 +19,17 @@ Follow the day-one setup in the [README](./README.md) (`npm ci` then `npm start`
 
 Many changes need no code. Rulesets, the report's columns, map distances and map colours are set in [`config/`](./config/README.md), which has step-by-step instructions for the common ones. Check an edit there with `npm run check-config`.
 
-| To change                                      | Look in                                                        | Read first                                                                                            |
-| ---------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| A ruleset, the report, a distance, map colours | `config/`                                                      | [`config/README.md`](./config/README.md)                                                              |
-| A page or journey                              | `apps/manage/src/app/views/<feature>/`                         | [Web app](./docs/web-app.md), [Frontend conventions](./docs/frontend-conventions.md)                  |
-| An admin page                                  | `apps/manage/src/app/admin/<page>/`                            | [Web app: Admin section](./docs/web-app.md#admin-section)                                             |
-| The maps                                       | `apps/manage/src/app/maps/`, `apps/manage/public/javascripts/` | [Maps](./docs/interactive-map.md)                                                                     |
-| How a ruleset is run                           | `packages/database/src/geospatial/`, `apps/function-python/`   | [Screening service](./docs/screening-service.md), [Screening engine](./docs/data/screening-engine.md) |
-| The database schema                            | `packages/database/src/schema.prisma`                          | [`packages/database/src/README.md`](./packages/database/src/README.md)                                |
-| Importing data or CBOS cases                   | `packages/database/src/seed/`, `apps/manage/src/app/cbos/`     | [Data model and loading](./docs/data/data-model.md)                                                   |
-| An environment variable                        | `apps/manage/src/app/config.ts`                                | See below                                                                                             |
-| Azure resources or settings                    | `infrastructure/`                                              | [`infrastructure/README.md`](./infrastructure/README.md), [Deployment](./docs/deployment.md)          |
+| To change                                      | Look in                                                        | Read first                                                                                                                                                                                  |
+| ---------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A ruleset, the report, a distance, map colours | `config/`                                                      | [`config/README.md`](./config/README.md)                                                                                                                                                    |
+| A page or journey                              | `apps/manage/src/app/views/<feature>/`                         | [Web app](https://pins-ds.atlassian.net/wiki/spaces/AS2/pages/2843312169/Web+app), [Frontend conventions](https://pins-ds.atlassian.net/wiki/spaces/AS2/pages/2843312169/Web+app)           |
+| An admin page                                  | `apps/manage/src/app/admin/<page>/`                            | [Web app: Admin section](https://pins-ds.atlassian.net/wiki/spaces/AS2/pages/2843312169/Web+app)                                                                                            |
+| The maps                                       | `apps/manage/src/app/maps/`, `apps/manage/public/javascripts/` | [Maps](https://pins-ds.atlassian.net/wiki/spaces/AS2/pages/2843279424/Interactive+Map)                                                                                                      |
+| How a ruleset is run                           | `packages/database/src/geospatial/`, `apps/function-python/`   | [Screening service](https://pins-ds.atlassian.net/wiki/spaces/AS2/pages/2843541578/Screening), [Screening engine](https://pins-ds.atlassian.net/wiki/spaces/AS2/pages/2843541578/Screening) |
+| The database schema                            | `packages/database/src/schema.prisma`                          | [`packages/database/src/README.md`](./packages/database/src/README.md)                                                                                                                      |
+| Importing data or CBOS cases                   | `packages/database/src/seed/`, `apps/manage/src/app/cbos/`     | [Data model and loading](https://pins-ds.atlassian.net/wiki/spaces/AS2/pages/2843770881/Data+model+and+loading)                                                                             |
+| An environment variable                        | `apps/manage/src/app/config.ts`                                | See below                                                                                                                                                                                   |
+| Azure resources or settings                    | `infrastructure/`                                              | [`infrastructure/README.md`](./infrastructure/README.md), [Deployment](https://pins-ds.atlassian.net/wiki/spaces/AS2/pages/2843344903/Deployment+and+pipelines)                             |
 
 A page's folder holds:
 
@@ -45,7 +45,7 @@ Copy the nearest page that does something similar.
 
 Update these in the same PR as the change:
 
-- **Tests.** Manage app code needs 100% line, branch and function coverage (`npm run test:frontend-coverage`), and so do `packages/database` and `scripts/` (`npm run test:packages-coverage`). A new or changed page also needs its accessibility test and a Playwright journey: see [Testing: Adding a route](./docs/testing.md#adding-a-route).
+- **Tests.** Manage app code needs 100% line, branch and function coverage (`npm run test:frontend-coverage`), and so do `packages/database` and `scripts/` (`npm run test:packages-coverage`). A new or changed page also needs its accessibility test and a Playwright journey: see [Testing: Adding a route](https://pins-ds.atlassian.net/wiki/spaces/AS2/pages/2843344914/Development+and+testing).
 - **Screenshots.** If the change alters how a page looks, run `npm run test:visual:update --workspace identify-consultees-manage` and commit the new snapshots. The baselines are macOS ones, so run it on a Mac.
 - **Asset fingerprints.** If you change a file under `apps/manage/src/public/` or the Sass, run `npm run build` (or `npm run update-fingerprints`) in `apps/manage` so `.static/asset-manifest.json` is regenerated. Pages resolve hashed filenames from that manifest at boot — there is nothing to commit in `config-middleware.ts` for fingerprints.
 - **An environment variable** needs:
@@ -54,7 +54,7 @@ Update these in the same PR as the change:
   - an app setting in `infrastructure/app-web.tf`, with its variable in `infrastructure/variables.tf` and a value in each `infrastructure/environments/*.tfvars` that needs one
 - **A schema change** needs a migration: see [`packages/database/src/README.md`](./packages/database/src/README.md). Read its warning about the consultee area tables first.
 - **What users see.** Update the user guide (`apps/manage/src/app/views/help/view.njk`) when a page or step changes.
-- **What developers read.** Update the `docs/` page for the area, `config/README.md` for a new setting, and the header comment of any config file whose settings change.
+- **What developers read.** Update the Confluence page for the area (see [Technical handover documentation](https://pins-ds.atlassian.net/wiki/spaces/AS2/pages/2811822082/Identify+consultees+-+Technical+handover+documentation)), `config/README.md` for a new setting, a `docs/` rule if the change alters one, and the header comment of any config file whose settings change.
 
 ### Explaining it
 
@@ -94,7 +94,7 @@ npm run check-types
 npm test
 ```
 
-`npm test` runs unit/integration tests (including GOV.UK Frontend fixtures and jsdom a11y smoke), the manage frontend 100% line coverage gate, and Playwright e2e + browser a11y. Visual regression is opt-in (`npm run test:visual`) — see [`docs/testing.md`](./docs/testing.md).
+`npm test` runs unit/integration tests (including GOV.UK Frontend fixtures and jsdom a11y smoke), the manage frontend 100% line coverage gate, and Playwright e2e + browser a11y. Visual regression is opt-in (`npm run test:visual`) — see [Development and testing (Confluence)](https://pins-ds.atlassian.net/wiki/spaces/AS2/pages/2843344914/Development+and+testing).
 
 Husky runs lint-staged and commit-message checks on commit.
 

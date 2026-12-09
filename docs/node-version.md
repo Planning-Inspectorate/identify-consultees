@@ -52,7 +52,7 @@ Do this in one pull request from current `main`. Run the checks in [CONTRIBUTING
 3. Update the version comments in `scripts/check-toolchain.ts`, [AGENTS.md](../AGENTS.md), and this page. `engines.node` stays a caret range with a minimum patch, for example `^26.1.0` once that is the oldest release you accept. It does not become an exact version.
 4. Install that Node (`nvm install`, then `nvm use`) and run `npm install`, so `package-lock.json` records the new `engines` range. Then `npm run check-toolchain`.
 5. Run `npm run check-types`, `npm run lint`, `npm run format-prettier-check`, and `npm test`.
-6. Before the first pipeline run, read [the shared nvm install note](./node-script-shared-nvm-install-lock.md). A major the agents do not already have can stall the job. Keep `source scripts/ci-use-latest-node.sh <major>` on the `npm ci` steps.
+6. Before the first pipeline run, read [the shared nvm install note](https://pins-ds.atlassian.net/wiki/spaces/AS2/pages/2843279453/Dependencies+and+upgrades). A major the agents do not already have can stall the job. Keep `source scripts/ci-use-latest-node.sh <major>` on the `npm ci` steps.
 
 ## How to raise the minimum patch, staying on 24
 

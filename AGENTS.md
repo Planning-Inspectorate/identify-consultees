@@ -6,15 +6,16 @@ This file is the single source of truth for agent instructions in this repositor
 
 Keep instructions in one place and link to them — do not repeat the same rules across files.
 
-| Location                                                                                           | Role                                                                                                              |
-| -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `AGENTS.md` (this file)                                                                            | Single source of truth for agent rules and repo conventions                                                       |
-| [`CLAUDE.md`](./CLAUDE.md), [`.github/copilot-instructions.md`](./.github/copilot-instructions.md) | Thin pointers back to this file — add scoped detail here, not in the pointers                                     |
-| [`ACCESSIBILITY.md`](./ACCESSIBILITY.md)                                                           | Accessibility policy: WCAG 2.2 AA, testing, audit and statement duties                                            |
-| [`CONTRIBUTING.md`](./CONTRIBUTING.md)                                                             | Human-facing contribution workflow                                                                                |
-| [`docs/`](./docs/README.md)                                                                        | How the service works, and the technical reference notes                                                          |
-| [`config/`](./config/README.md)                                                                    | What the service does, not how: rulesets, map styles, nearby distances. Edit these, not code, to change behaviour |
-| [`contracts/`](./contracts/README.md)                                                              | JSON fixtures pinning the manage app ↔ Python function wire format; both sides' tests read them                   |
+| Location                                                                                                                            | Role                                                                                                               |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `AGENTS.md` (this file)                                                                                                             | Single source of truth for agent rules and repo conventions                                                        |
+| [`CLAUDE.md`](./CLAUDE.md), [`.github/copilot-instructions.md`](./.github/copilot-instructions.md)                                  | Thin pointers back to this file — add scoped detail here, not in the pointers                                      |
+| [Web app: Accessibility](https://pins-ds.atlassian.net/wiki/spaces/AS2/pages/2843312169/Web+app) (Confluence)                       | Accessibility policy: WCAG 2.2 AA, testing, audit and statement duties                                             |
+| [`CONTRIBUTING.md`](./CONTRIBUTING.md)                                                                                              | Human-facing contribution workflow                                                                                 |
+| [`docs/`](./docs/README.md)                                                                                                         | Only the rules reviewed with the code: map styling, the Node version, the dependency cooldown, HTTP and Front Door |
+| [Confluence](https://pins-ds.atlassian.net/wiki/spaces/AS2/pages/2811822082/Identify+consultees+-+Technical+handover+documentation) | Everything else: how the service works, running, deploying and operating it                                        |
+| [`config/`](./config/README.md)                                                                                                     | What the service does, not how: rulesets, map styles, nearby distances. Edit these, not code, to change behaviour  |
+| [`contracts/`](./contracts/README.md)                                                                                               | JSON fixtures pinning the manage app ↔ Python function wire format; both sides' tests read them                    |
 
 When adding new guidance: put the rule here (or in a linked doc it points to). The pointer files only
 link back here — do not copy the content into them.
@@ -71,7 +72,7 @@ Before a PR is opened or handed over for review, run the same checks the pipelin
 - `npm run commitlint` — confirms the commit subjects are Conventional Commits.
 - `apps/function-python` changes: `python3 -m ruff check .` and `python3 -m pytest --cov --cov-branch --cov-fail-under=100` there — the same 100% statement and branch gate as the JavaScript suites.
 
-`test-coverage` needs the local database and Playwright browsers set up (see CONTRIBUTING.md). If the pipeline still fails, [`docs/azure-devops-ci-logs.md`](./docs/azure-devops-ci-logs.md) explains how to pull the failing step's log.
+`test-coverage` needs the local database and Playwright browsers set up (see CONTRIBUTING.md). If the pipeline still fails, [Deployment and pipelines (Confluence)](https://pins-ds.atlassian.net/wiki/spaces/AS2/pages/2843344903/Deployment+and+pipelines) explains how to pull the failing step's log.
 
 ### PR description checklist
 
@@ -256,7 +257,7 @@ When changing UI or frontend behaviour:
 - Follow Design System guidance for labels/legends, error messages, focus states, and typography — do not restyle GOV.UK components to look “custom”.
 - **Never write `!important` in authored Sass/CSS.** It escalates specificity and blocks every later override. `npm run lint-css` enforces this — the shared `@planning-inspectorate/coding-standards` stylelint config sets `declaration-no-important`. To win a cascade conflict: prefer the Design System's `govuk-!-*` override classes in markup, raise specificity with a proper BEM selector, or rely on source order (`govuk-overrides.scss` imports after `govuk-frontend`, so equal-specificity rules there already win).
 - **Component overrides live in `govuk-overrides.scss`.** Any rule that overrides the default styling of a GOV.UK Frontend or MoJ component belongs in `apps/manage/src/app/sass/govuk-overrides.scss` — whether the selector leads with a third-party class (`govuk-*`, `moj-*`, or a vendor class such as `.autocomplete__menu`) or scopes the override under one of our own classes (for example `.pins-consultees-table`'s re-padding of govuk table cells). Keeping every override in one file means a GOV.UK Frontend or MoJ package upgrade can't silently overwrite them — it is the single place to check after a bump. Overrides win on CSS specificity and source order (`govuk-overrides.scss` is `@use`d after the govuk index), never `!important`. `style.scss` holds `pins-*`/`app-*` component styles and behaviour rules that aren't overriding a third-party default. `npm run lint-css` enforces the placement: `selector-disallowed-list` in `stylelint.config.js` rejects root-level `govuk-`/`moj-` selectors outside `govuk-overrides.scss` (vendor classes without a prefix are covered by this rule text only).
-- Keep pages accessible by default: correct heading order, accessible names, keyboard operation, and visible focus. Treat accessibility as a requirement, not a polish step — the policy and testing expectations are in [ACCESSIBILITY.md](./ACCESSIBILITY.md).
+- Keep pages accessible by default: correct heading order, accessible names, keyboard operation, and visible focus. Treat accessibility as a requirement, not a polish step — the policy and testing expectations are in [Web app (Confluence)](https://pins-ds.atlassian.net/wiki/spaces/AS2/pages/2843312169/Web+app).
 - Prototype and production guidance on the Design System site applies; this manage app is a production-style service, not a one-off prototype.
 
 ### Service Standard (apply when building features)
@@ -306,7 +307,7 @@ Before implementing or opening a PR that affects users or architecture:
 - [ ] Used existing GOV.UK Frontend / Nunjucks patterns already in this codebase where possible.
 - [ ] Content is plain language; errors follow Design System error patterns.
 - [ ] Radios/checkboxes are never pre-selected; a `checked` state only reflects an answer the user already gave, and an unanswered required question fails validation with an error summary.
-- [ ] Accessibility considered per [ACCESSIBILITY.md](./ACCESSIBILITY.md) (WCAG 2.2 AA: semantics, focus, contrast via Design System defaults, keyboard use).
+- [ ] Accessibility considered per [Web app (Confluence)](https://pins-ds.atlassian.net/wiki/spaces/AS2/pages/2843312169/Web+app) (WCAG 2.2 AA: semantics, focus, contrast via Design System defaults, keyboard use).
 - [ ] Security and privacy considered (auth, validation, data minimisation, no secrets).
 - [ ] Reused shared packages/patterns rather than introducing a parallel stack.
 - [ ] PR summary notes any Service Standard / TCoP impact when material.
@@ -318,21 +319,20 @@ Before implementing or opening a PR that affects users or architecture:
 
 ## Maps (interactive and static)
 
-"Map" unqualified means the **Defra interactive map**; "static map" or "non-interactive map" means the server-rendered image. The full rules — GIS Styling tables, static-map caching and size budgets, tile-server usage, and Defra integration gotchas — live in [`docs/maps.md`](./docs/maps.md); [`docs/interactive-map.md`](./docs/interactive-map.md) explains how the project maps are built. Hard rules, abbreviated:
+"Map" unqualified means the **Defra interactive map**; "static map" or "non-interactive map" means the server-rendered image. The full rules — GIS Styling tables, static-map caching and size budgets, tile-server usage, and Defra integration gotchas — live in [`docs/maps.md`](./docs/maps.md); [Interactive Map (Confluence)](https://pins-ds.atlassian.net/wiki/spaces/AS2/pages/2843279424/Interactive+Map) explains how the project maps are built. Hard rules, abbreviated:
 
 - Never invent overlay colours, fills, or hatch patterns — use the GIS Styling tables in `docs/maps.md` and match legend/key swatches to the layer.
 - Static maps are proxied and cached by our app; never hot-link tile hosts in page HTML/CSS/JS (the one exception is the interactive map's `rel=preconnect` hint - it requests nothing; see [`docs/maps.md`](./docs/maps.md)), and never put `data-*` attributes on the map container (the Defra constructor JSON-parses them).
 
 ## Linked operational docs
 
-Procedural and reference material lives outside this file — linked here, not duplicated:
+Procedural and reference material lives outside this file, linked here rather than repeated. Most of it is in Confluence, starting at [Technical handover documentation](https://pins-ds.atlassian.net/wiki/spaces/AS2/pages/2811822082/Identify+consultees+-+Technical+handover+documentation):
 
-- [`docs/azure-devops-ci-logs.md`](./docs/azure-devops-ci-logs.md) — pulling a failing PR check's DevOps log (token or local reproduction).
-- [`docs/http-and-front-door.md`](./docs/http-and-front-door.md) — HTTP/2, HTTP/3 and the Front Door → origin topology.
-- [`docs/quality-and-monitoring.md`](./docs/quality-and-monitoring.md) — the non-functional guards: CI skips policy, the ruleset load smoke, deferred mutation/visual work, live monitoring.
-- [`docs/maps.md`](./docs/maps.md) — GIS Styling tables, static-map rules, Defra component gotchas.
-- [`docs/update-govuk-frontend.md`](./docs/update-govuk-frontend.md) — `npm run deps:update-govuk-frontend` bumps the design system and rebuilds fingerprints.
-- [`docs/deployment.md`](./docs/deployment.md) — pipelines, overlapping-deploy locking, and schema/data operations without redeploying the app.
+- [Deployment and pipelines](https://pins-ds.atlassian.net/wiki/spaces/AS2/pages/2843344903/Deployment+and+pipelines): pipelines, overlapping-deploy locking, schema and data operations without redeploying, and pulling a failing PR check's DevOps log.
+- [Development and testing](https://pins-ds.atlassian.net/wiki/spaces/AS2/pages/2843344914/Development+and+testing): running it locally, the test layers, the CI skips policy, the ruleset load smoke and live monitoring.
+- [Dependencies and upgrades](https://pins-ds.atlassian.net/wiki/spaces/AS2/pages/2843279453/Dependencies+and+upgrades): `npm run deps:update-govuk-frontend`, the msal-node nonce patch and the shared nvm install lock.
+- [`docs/maps.md`](./docs/maps.md): GIS Styling tables, static-map rules, Defra component gotchas.
+- [`docs/http-and-front-door.md`](./docs/http-and-front-door.md): HTTP/2, HTTP/3 and the Front Door to origin topology.
 
 ## Asset fingerprinting and the local dev server
 
