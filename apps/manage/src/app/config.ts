@@ -44,8 +44,8 @@ export interface Config extends BaseConfig {
 	// the Load and Promote reference data pipelines instead (see the "Data model and loading" Confluence page)
 	referenceDataChanges: boolean;
 	// whether the QA-only test hooks answer: /error-test, ?test-fail=, and the ruleset
-	// picker's failRuleset param (see the "Error pages and how to trigger them" Confluence page). Dev and Test only, plus a
-	// local process. Training and Prod refuse them, and QA_TOOLS_ENABLED cannot turn them on.
+	// picker's failRuleset param (see the "Development and testing" Confluence page, error pages section).
+	// Dev and Test only, plus a local process. Training and Prod refuse them, and QA_TOOLS_ENABLED cannot turn them on.
 	qaTools: boolean;
 	// the hours of the day, UK time, the app imports every CBOS boundary on its own - as the admin
 	// page's button does (admin/import-from-cbos/scheduled-import.ts). From CBOS_IMPORT_HOURS

@@ -90,7 +90,7 @@ export interface RulesetSettings {
 	/**
 	 * Categories the rulesets name that no reference data provides yet. Their conditions match
 	 * nothing until data with these category names is loaded - deliberately, rather than being left
-	 * out of the rulesets (see the "Screening engine" Confluence page).
+	 * out of the rulesets (see the "Screening" Confluence page).
 	 */
 	categoriesAwaitingData: ReadonlySet<string>;
 }

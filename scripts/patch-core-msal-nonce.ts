@@ -16,7 +16,7 @@
  *
  * The Dockerfile's `npm ci --ignore-scripts` skips this postinstall hook, so it
  * is also invoked by name on the image build's patch RUN line - see
- * apps/manage/Dockerfile and the "msal-node 7 sign-in nonce" Confluence page.
+ * apps/manage/Dockerfile and the "Dependencies and upgrades" Confluence page, msal-node 7 section.
  */
 import fs from 'node:fs';
 import path from 'node:path';
