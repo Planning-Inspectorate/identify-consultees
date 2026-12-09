@@ -73,7 +73,17 @@
 					</div>
 				{% endset %}
 				{# one reason per line - each item is autoescaped #}
-				{% set identifiedHtml %}{% for reason in row.identified %}{{ reason }}{% if not loop.last %}<br>{% endif %}{% endfor %}{% endset %}
+				{% set identifiedHtml %}
+					{% if row.identified.length === 1 %}
+						{{ row.identified[0] }}<br>
+					{% else %}
+						<ul class="govuk-list govuk-list--bullet">
+							{% for reason in row.identified %}
+								<li>{{ reason }}</li>
+							{% endfor %}
+						</ul>
+					{% endif %}
+				{% endset %}
 				{# sorted by its metres - one with no distance (added by hand from beyond the run)
 						sorts after every measured one. Kept on one line in the narrow column: the
 						distance's own space is non-breaking (see the controller), and so is this one #}
@@ -84,8 +94,8 @@
 				{% endif %}
 				{% set tableRows = (tableRows.push([
 					{ html: selectHtml },
-					{ text: row.name, classes: "govuk-table__cell--no-wrap" },
-					{ html: identifiedHtml },
+					{ text: row.name, classes: "govuk-table__cell--no-wrap", attributes: { "data-sort-value": row.name } },
+					{ html: identifiedHtml, attributes: { "data-sort-value": row.identified.join('') } },
 					distanceCell,
 					{ html: removeLink }
 				]), tableRows) %}
