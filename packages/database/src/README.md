@@ -13,7 +13,7 @@ Never run `npm run db-migrate-dev` against a database whose data you want to kee
 
 ### Consultee areas are a table per quarter
 
-Each quarter has its own table (`consultee_area_2026Q4`), and `consultee_area` is a **synonym** for the one in use (see the `20261022090000_consultee_area_quarterly_datasets` migration and [`docs/data/data-model.md`](../../../docs/data/data-model.md)). Prisma can't see synonyms, so a generated migration tries to drop the quarter's table, with all its rows, and create an empty `consultee_area`. That's why step 3 deletes those statements.
+Each quarter has its own table (`consultee_area_2026Q4`), and `consultee_area` is a **synonym** for the one in use (see the `20261022090000_consultee_area_quarterly_datasets` migration and [Data model and loading (Confluence)](https://pins-ds.atlassian.net/wiki/spaces/AS2/pages/2843770881/Data+model+and+loading)). Prisma can't see synonyms, so a generated migration tries to drop the quarter's table, with all its rows, and create an empty `consultee_area`. That's why step 3 deletes those statements.
 
 To change the consultee areas' columns, write the migration by hand: alter every `consultee_area_<quarter>` table, and the table that `dbo.create_consultee_area_dataset` creates for a new quarter.
 
