@@ -35,7 +35,8 @@ export class ManageService extends BaseService<PrismaClient> {
 				pythonFunctionUrl: config.pythonFunctionUrl,
 				apiKey: config.pythonFunctionApiKey,
 				nearbyRadiusMetresByCategory: config.nearbyRadiusMetresByCategory,
-				boundingBoxAbovePoints: config.boundingBoxAbovePoints
+				boundingBoxAbovePoints: config.boundingBoxAbovePoints,
+				timeoutSeconds: config.rulesetTimeoutSeconds
 			});
 	}
 

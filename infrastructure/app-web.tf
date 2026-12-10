@@ -87,6 +87,10 @@ module "app_web" {
     # supported value anyway so Azure Advisor stops flagging it as unconfigured.
     WEBSITE_NODE_DEFAULT_VERSION = "~24"
 
+    # how long, in seconds, a ruleset run may take before the page says it couldn't be run. Front
+    # Door's response timeout (the shared profile's) must be longer, or it ends the page first
+    RULESET_TIMEOUT_SECONDS = tostring(var.ruleset_timeout_seconds)
+
     # import every CBOS boundary at these hours, UK time (apps/manage - scheduled-import.ts). Off
     # in the staging slot (below)
     CBOS_IMPORT_HOURS = var.cbos_import_hours

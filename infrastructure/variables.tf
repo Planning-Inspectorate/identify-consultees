@@ -46,6 +46,17 @@ variable "apps_config" {
   })
 }
 
+variable "ruleset_timeout_seconds" {
+  description = "How long, in seconds, the web app waits for a ruleset run (the function stops 10s sooner). Keep it below Front Door's response timeout"
+  type        = number
+  default     = 60
+
+  validation {
+    condition     = var.ruleset_timeout_seconds >= 20 && var.ruleset_timeout_seconds <= 220 && floor(var.ruleset_timeout_seconds) == var.ruleset_timeout_seconds
+    error_message = "ruleset_timeout_seconds must be whole seconds from 20 to 220 (App Service ends a request at 230s)."
+  }
+}
+
 variable "cbos_import_hours" {
   description = "The hours of the day, UK time, the web app imports every case boundary from CBOS - comma separated, or empty for none"
   type        = string

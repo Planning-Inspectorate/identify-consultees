@@ -25,6 +25,7 @@ export function buildManageTestConfig(authDisabled = true, overrides: Partial<Co
 		blobStore: undefined,
 		nearbyConsulteeRadiusMetres: 20_000,
 		cbosImportHours: [],
+		rulesetTimeoutSeconds: 60,
 		referenceDataChanges: true,
 		qaTools: true,
 		nearbyNsipRadiusMetres: 10_000,
