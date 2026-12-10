@@ -81,6 +81,8 @@ export interface ReportConfig {
 	 * categories sharing a label share a line.
 	 */
 	summaryLines: Partial<Record<ReportTab, SummaryLine[]>>;
+	/** Each category's worksheet name, where the file sets one (`sheet`) - others use the category's name. */
+	sheetNames: Record<string, string>;
 }
 
 const FILE = 'report.yaml';
@@ -176,16 +178,43 @@ function parseCategory(tab: ReportTab, category: string, value: unknown, setting
 		);
 	}
 	if (!isRecord(value)) {
-		fail(`${name} must set metadata, mapKm or summary`);
+		fail(`${name} must set metadata, mapKm, summary or sheet`);
 	}
-	onlyKeys(value, ['metadata', 'mapKm', 'summary'], name);
+	onlyKeys(value, ['metadata', 'mapKm', 'summary', 'sheet'], name);
 	return {
 		settings: {
 			metadata: value.metadata === undefined ? settings.metadata : parseMetadata(value.metadata, name),
 			mapMarginMetres: value.mapKm === undefined ? settings.mapMarginMetres : parseMapKm(value.mapKm, name)
 		},
-		summary: value.summary === undefined ? [] : parseSummary(value.summary, name)
+		summary: value.summary === undefined ? [] : parseSummary(value.summary, name),
+		sheet: value.sheet === undefined ? undefined : parseSheetName(value.sheet, name)
 	};
+}
+
+/** Excel's rules for a worksheet name: 1 to 31 characters, none of these, and no apostrophe at either end. */
+const EXCEL_SHEET_FORBIDDEN = /[\\/*?:[\]]/;
+const MAX_SHEET_NAME = 31;
+
+/** A category's `sheet`: the name of its worksheet, as Excel will accept it. */
+function parseSheetName(value: unknown, name: string): string {
+	const sheet = isLabel(value) ? value.trim() : '';
+	if (
+		sheet === '' ||
+		sheet.length > MAX_SHEET_NAME ||
+		EXCEL_SHEET_FORBIDDEN.test(sheet) ||
+		sheet.startsWith("'") ||
+		sheet.endsWith("'")
+	) {
+		fail(
+			`${name}.sheet must be a worksheet name of 1 to ${MAX_SHEET_NAME} characters, without \\ / * ? : [ ] or an apostrophe at either end${
+				isLabel(value) ? ` - "${value.trim()}" is ${value.trim().length}` : ''
+			}`
+		);
+	}
+	if (sheet.toLowerCase() === 'summary') {
+		fail(`${name}.sheet can't be Summary - the workbook's first worksheet has that name`);
+	}
+	return sheet;
 }
 
 function isLabel(value: unknown): value is string {
@@ -229,6 +258,7 @@ export function parseReportConfig(text: string): ReportConfig {
 	const tabs: Partial<Record<ReportTab, TabReportSettings>> = {};
 	const categories: Record<string, CategoryReportSettings> = {};
 	const summaryLines: Partial<Record<ReportTab, SummaryLine[]>> = {};
+	const sheetNames: Record<string, string> = {};
 	for (const [tab, value] of Object.entries(tabsSection)) {
 		if (!REPORT_TABS.includes(tab as ReportTab)) {
 			fail(`tabs: "${tab}" isn't a tab - use any of ${REPORT_TABS.join(', ')}`);
@@ -242,6 +272,16 @@ export function parseReportConfig(text: string): ReportConfig {
 		for (const [category, categoryValue] of Object.entries(listed)) {
 			const parsed = parseCategory(tab as ReportTab, category, categoryValue, settings);
 			categories[category] = parsed.settings;
+			if (parsed.sheet !== undefined) {
+				// Excel compares worksheet names ignoring case
+				const taken = Object.entries(sheetNames).find(
+					([, sheet]) => sheet.toLowerCase() === parsed.sheet!.toLowerCase()
+				);
+				if (taken) {
+					fail(`tabs.${tab}.categories.${category}.sheet: "${parsed.sheet}" is ${taken[0]}'s worksheet name too`);
+				}
+				sheetNames[category] = parsed.sheet;
+			}
 			for (const { label, bufferKm } of parsed.summary) {
 				const lines = (summaryLines[tab as ReportTab] ??= []);
 				const line = lines.find((candidate) => candidate.label === label && candidate.bufferKm === bufferKm);
@@ -253,7 +293,7 @@ export function parseReportConfig(text: string): ReportConfig {
 			}
 		}
 	}
-	return { defaults, tabs, categories, summaryLines };
+	return { defaults, tabs, categories, summaryLines, sheetNames };
 }
 
 /** A tab's lines on the Summary tab, in order - none if its categories set no `summary`. */

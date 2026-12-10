@@ -662,9 +662,14 @@ function summarySheet(
 	];
 }
 
-/** Excel sheet names are limited to 31 characters, are case-insensitively unique and exclude these characters. */
-function sheetName(category: string, used: Set<string>): string {
-	const cleaned = Array.from(category || 'No category', (char) => (char.charCodeAt(0) < 32 ? '-' : char)).join('');
+/**
+ * A category's worksheet name: config/report.yaml's `sheet` for it, else its own name. Excel sheet
+ * names are limited to 31 characters, are case-insensitively unique and exclude these characters.
+ */
+function sheetName(category: string, used: Set<string>, configured?: string): string {
+	const cleaned = Array.from(configured ?? (category || 'No category'), (char) =>
+		char.charCodeAt(0) < 32 ? '-' : char
+	).join('');
 	const base =
 		cleaned
 			.replace(/[\\/*?:[\]]/g, '-')
@@ -697,7 +702,7 @@ export function buildReportSheets(report: ReportExport, config: ReportConfig = R
 	}
 	const used = new Set(['summary']);
 	const categorySheets = [...categories].map(([category, { tab, rows }]) => {
-		const name = sheetName(category, used);
+		const name = sheetName(category, used, config.sheetNames[category]);
 		const content = tabContent(
 			rows.map((row) => sortableRow(row.source, tab, config)),
 			tabSettings(tab, config).columns

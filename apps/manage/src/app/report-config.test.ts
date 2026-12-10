@@ -173,6 +173,14 @@ tabs:
 		]);
 	});
 
+	test("reads a category's worksheet name, and leaves the rest to their own names", () => {
+		const config = parseReportConfig(
+			VALID.replace('Ambulance trusts: { mapKm: 5 }', "Ambulance trusts: { mapKm: 5, sheet: '  Ambulance  ' }")
+		);
+		assert.deepStrictEqual(config.sheetNames, { 'Ambulance trusts': 'Ambulance' });
+		assert.deepStrictEqual(parseReportConfig(VALID).sheetNames, {});
+	});
+
 	test('treats tabs as optional', () => {
 		const config = parseReportConfig('version: 2\ndefaults: { columns: [consultee], metadata: none, mapKm: 1 }\n');
 		assert.deepEqual(config.tabs, {});
@@ -238,7 +246,7 @@ tabs:
 				'Police and crime commissioners: { metadata: none, mapKm: 30 }',
 				'Police and crime commissioners: 5'
 			),
-			/Police and crime commissioners must set metadata, mapKm or summary/
+			/Police and crime commissioners must set metadata, mapKm, summary or sheet/
 		],
 		[
 			'a blank summary label',
@@ -282,6 +290,47 @@ tabs:
 			'an empty metadata list',
 			VALID.replace('metadata: none', 'metadata: {}'),
 			/Police and crime commissioners\.metadata must be all, none/
+		],
+		[
+			'a worksheet name over 31 characters',
+			VALID.replace(
+				'Ambulance trusts: { mapKm: 5 }',
+				'Ambulance trusts: { sheet: Ambulance trusts across England and Wales }'
+			),
+			/Ambulance trusts\.sheet must be a worksheet name of 1 to 31 characters.* - "Ambulance trusts across England and Wales" is 41/
+		],
+		[
+			'a worksheet name with a character Excel refuses',
+			VALID.replace('Ambulance trusts: { mapKm: 5 }', "Ambulance trusts: { sheet: 'Ambulance / trusts' }"),
+			/Ambulance trusts\.sheet must be a worksheet name/
+		],
+		[
+			'a worksheet name opening with an apostrophe',
+			VALID.replace('Ambulance trusts: { mapKm: 5 }', 'Ambulance trusts: { sheet: "\'Ambulance" }'),
+			/Ambulance trusts\.sheet must be a worksheet name/
+		],
+		[
+			'a worksheet name ending with an apostrophe',
+			VALID.replace('Ambulance trusts: { mapKm: 5 }', 'Ambulance trusts: { sheet: "Ambulance\'" }'),
+			/Ambulance trusts\.sheet must be a worksheet name/
+		],
+		[
+			'a blank worksheet name',
+			VALID.replace('Ambulance trusts: { mapKm: 5 }', "Ambulance trusts: { sheet: ' ' }"),
+			/Ambulance trusts\.sheet must be a worksheet name of 1 to 31 characters, without .* at either end$/
+		],
+		[
+			'a worksheet named Summary',
+			VALID.replace('Ambulance trusts: { mapKm: 5 }', 'Ambulance trusts: { sheet: SUMMARY }'),
+			/Ambulance trusts\.sheet can't be Summary/
+		],
+		[
+			'two categories sharing a worksheet name, whatever its case',
+			VALID.replace('Ambulance trusts: { mapKm: 5 }', 'Ambulance trusts: { sheet: Health }').replace(
+				'Police and crime commissioners: { metadata: none, mapKm: 30 }',
+				'Police and crime commissioners: { metadata: none, mapKm: 30, sheet: HEALTH }'
+			),
+			/Ambulance trusts\.sheet: "Health" is Police and crime commissioners's worksheet name too/
 		],
 		[
 			'a blank heading',
