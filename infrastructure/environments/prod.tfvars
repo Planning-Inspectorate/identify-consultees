@@ -98,3 +98,8 @@ web_domains = {
 # The app refuses the QA error triggers on prod whatever this value is. Kept false here so the
 # setting is explicit.
 qa_tools_enabled = false
+
+# Large cases (long linear schemes) can need more than the default 60 seconds to run a ruleset on
+# Prod's database. Front Door's response timeout, on the shared profile, must be longer than this,
+# or it ends the page first while the run carries on
+ruleset_timeout_seconds = 150
