@@ -98,7 +98,7 @@ tabs:
           PRIMARY_TYPE: Technology
           STATUS: Status
           PINS_REFERENCE: PINS reference
-          OFGEM_LICENSE: OFGEM number
+          mj_OFGEM_LICENSE: OFGEM number
       Offshore wind export cables and sites:
         summary: Offshore wind export cables and sites
         metadata: { TENANT: Operator }
