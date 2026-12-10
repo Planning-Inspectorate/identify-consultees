@@ -51,12 +51,12 @@ tabs:
   Administrative boundaries:
     columns: [sourceId, consultee, category, whyIdentified, source]
     categories:
-      'Parish, town and community councils': { summary: 'Parish, town and community councils' }
-      District councils (lower-tier authorities): { summary: District councils (lower-tier authorities) }
+      'Parish and community councils': { summary: 'Parish, town and community councils' }
+      District councils (lower-tier): { summary: District councils (lower-tier authorities) }
       Unitary authorities: { summary: Unitary authorities }
       National Parks UK (England): { summary: National Parks UK (England) }
       National Parks UK (Wales): { summary: National Parks UK (Wales) }
-      County councils (upper-tier authorities): { summary: County councils (upper-tier authorities) }
+      County councils (upper-tier): { summary: County councils (upper-tier authorities) }
       Greater London Authority: { summary: Greater London Authority }
 
   Public bodies:
@@ -70,20 +70,20 @@ tabs:
       Police and crime commissioners:
         summary: Police and crime commissioners
         metadata: { PFA22CD: External code }
-      Hospitals operated by NHS trusts and NHS foundation trusts (England):
+      Hospitals operated by NHS trusts(England):
         { summary: Hospitals operated by NHS trusts and NHS foundation trusts (England) }
-      Integrated Care Boards (England):
+      ICBs (England):
         summary: Integrated Care Boards (England)
         metadata: { ICB26CD: External code }
       # a drainage district's consultee is its board
-      Internal drainage boards (England): { summary: Internal drainage boards (England) }
-      Internal drainage boards (Wales): { summary: Internal drainage boards (Wales) }
+      IDDs (England): { summary: Internal drainage boards (England) }
+      IDDs (Wales): { summary: Internal drainage boards (Wales) }
       Local resilience forums (Wales): { summary: Local resilience forums (Wales) }
       Local health boards (Wales): { summary: Local health boards (Wales) }
-      National Landscapes - areas of outstanding natural beauty (England):
+      National Landscapes (England):
         summary: National Landscapes - areas of outstanding natural beauty (England)
         metadata: { CODE: External code }
-      National Landscapes - areas of outstanding natural beauty (Wales):
+      National Landscapes (Wales):
         summary: National Landscapes - areas of outstanding natural beauty (Wales)
         metadata: { CODE: External code }
 
@@ -91,7 +91,7 @@ tabs:
     columns: [sourceId, consultee, category, subcategory, subcategoryDescription, distanceKm, whyIdentified, source]
     metadata: none
     categories:
-      Electricity generators with compulsory purchase order powers:
+      Electricity generators:
         summary: Electricity generators with compulsory purchase order powers
         metadata:
           COMPANY_NAME: Operator
@@ -99,13 +99,13 @@ tabs:
           STATUS: Status
           PINS_REFERENCE: PINS reference
           OFGEM_LICENSE: OFGEM number
-      Offshore wind export cables and sites:
+      Offshore wind:
         summary: Offshore wind export cables and sites
         metadata: { TENANT: Operator }
-      Office for Nuclear Regulation sites: { summary: Office for Nuclear Regulation sites }
-      Electricity distributors with compulsory purchase order powers:
+      ONR sites: { summary: Office for Nuclear Regulation sites }
+      Electricity distributors:
         { summary: Electricity distributors with compulsory purchase order powers }
-      Electricity interconnectors with compulsory purchase order powers:
+      Electricity interconnectors:
         summary: Electricity interconnectors with compulsory purchase order powers
         metadata: { LICENSEE: Operator, STATUS: Status }
 
@@ -113,7 +113,7 @@ tabs:
     columns: [sourceId, consultee, category, subcategory, subcategoryDescription, distanceKm, whyIdentified, source]
     metadata: none
     categories:
-      Canal or inland navigation authorities: { summary: Canal or inland navigation authorities }
+      Canals: { summary: Canal or inland navigation authorities }
       Railways:
         summary: Railways
         metadata: { STATUS: Status, HS2: HS2 }
@@ -136,10 +136,10 @@ tabs:
 
   Other:
     categories:
-      Ministry of Defence safeguarding areas: { summary: Ministry of Defence safeguarding areas }
-      Ministry of Defence low flying areas: { summary: Ministry of Defence low flying areas }
+      MOD safeguarding areas: { summary: Ministry of Defence safeguarding areas }
+      MOD low flying areas: { summary: Ministry of Defence low flying areas }
       Mining remediation authority: { summary: Mining remediation authority }
-      Cheshire brine subsidence district: { summary: Cheshire brine subsidence district }
+      Cheshire brine district: { summary: Cheshire brine subsidence district }
 
   NSIPs:
     # its own fields alone (see nsipFields in workbook.ts): its case reference, the project, its
