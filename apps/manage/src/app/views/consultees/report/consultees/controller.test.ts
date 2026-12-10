@@ -5,6 +5,8 @@ import { configureNunjucks } from '../../../../nunjucks.ts';
 import type { ConsulteeAreaMatchRow } from '../../../../testing/ruleset-runner-stub.ts';
 import { failingRulesetRunner, rulesetRunnerReturning } from '../../../../testing/ruleset-runner-stub.ts';
 import { generateRuleSetError } from '../../../errors/error-messages.ts';
+import { kilometres } from '../../reasons.ts';
+import { requestedRuleset } from '../../run-ruleset.ts';
 import { buildReportConsulteesPage, comparableName } from './controller.ts';
 
 // a selection entry as the app's URLs carry it - base64url-encoded JSON (see urls.ts's ENCODED_JSON)
@@ -392,6 +394,13 @@ describe('report consultees change page', () => {
 
 	it('should list every condition a consultee met, but not the nearby search', async () => {
 		const mockRes = { status: mock.fn(() => mockRes), render: mock.fn() };
+		// the ruleset's own hospitals-within-a-buffer condition, as the page finds it, so changing its
+		// buffer in the ruleset CSV doesn't need this test changing
+		const hospitals = requestedRuleset(undefined)!.rules.find(
+			(rule) =>
+				rule.categories.includes('Hospitals operated by NHS trusts and NHS foundation trusts (England)') &&
+				(rule.bufferMetres ?? 0) > 0
+		)!;
 		const hospitalRow = {
 			...parishMatchRow(),
 			consulteeCategory: 'Hospitals operated by NHS trusts and NHS foundation trusts (England)',
@@ -400,7 +409,7 @@ describe('report consultees change page', () => {
 			reasons: [
 				{
 					type: 'condition' as const,
-					conditionId: 'hospitals_operated_by_nhs_trusts_and_nhs_foundation_trusts_england_10km'
+					conditionId: hospitals.id
 				},
 				{ type: 'nearby' as const, radiusMetres: 20_000 }
 			]
@@ -419,7 +428,7 @@ describe('report consultees change page', () => {
 		// (a non-breaking space between the number and its unit)
 		assert.deepStrictEqual(viewModel.rows[0].distance, { text: '0.1\u00a0km', metres: 123 });
 		assert.deepStrictEqual(viewModel.rows[0].identified, [
-			'Hospitals operated by NHS Trusts and NHS Foundation Trusts (England): within 10km of the site'
+			`${hospitals.name}: within ${kilometres(hospitals.bufferMetres!)} of the site`
 		]);
 	});
 

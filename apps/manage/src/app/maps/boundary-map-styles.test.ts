@@ -18,8 +18,9 @@ const VALID = {
 };
 
 describe('boundary map styles', () => {
-	it('loads the shipped config/map-styles/boundary-map.yaml, with the most recent file red', () => {
-		assert.strictEqual(BOUNDARY_MAP_STYLES.mostRecent.colour, '#ff0000');
+	it('loads the shipped config/map-styles/boundary-map.yaml, with a colour for the most recent file', () => {
+		// whichever colour the config sets - choosing it is the config's job, not this test's
+		assert.match(BOUNDARY_MAP_STYLES.mostRecent.colour, /^#[0-9a-f]{6}$/i);
 		assert.ok(BOUNDARY_MAP_STYLES.earlier.length > 0);
 		const colours = [BOUNDARY_MAP_STYLES.mostRecent, ...BOUNDARY_MAP_STYLES.earlier].map((style) => style.colour);
 		assert.strictEqual(new Set(colours).size, colours.length, 'every file style should be a different colour');

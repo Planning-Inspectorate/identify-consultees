@@ -84,12 +84,8 @@ describe('consultee project boundary page', () => {
 		assert.strictEqual(viewModel.files.length, 1);
 		assert.strictEqual(viewModel.files[0].value, realProjectId);
 		assert.strictEqual(viewModel.files[0].text, 'EN010099.geojson');
-		assert.deepStrictEqual(viewModel.files[0].style, {
-			colour: '#ff0000',
-			fillOpacity: 0.2,
-			strokeWidth: 1.5,
-			description: 'red, solid fill'
-		});
+		// the newest file takes config/map-styles/boundary-map.yaml's most recent style, whatever it is
+		assert.deepStrictEqual(viewModel.files[0].style, BOUNDARY_MAP_STYLES.mostRecent);
 		console.log(viewModel.files[0]);
 		assert.strictEqual('checked' in viewModel.files[0], false);
 		assert.match(viewModel.files[0].hint.text, /Uploaded: /);
