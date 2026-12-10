@@ -3,7 +3,14 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, test } from 'node:test';
-import { cbosSubscriberSettings, loadConfig, parseImportHours, qaToolsEnabled, resetConfigCache } from './config.ts';
+import {
+	cbosSubscriberSettings,
+	loadConfig,
+	parseImportHours,
+	parseRulesetTimeout,
+	qaToolsEnabled,
+	resetConfigCache
+} from './config.ts';
 import { loadNearbyConsultees } from './nearby-consultees.ts';
 import { loadScreeningConfig } from './screening-config.ts';
 
@@ -225,6 +232,30 @@ describe('manage loadConfig', () => {
 		setBaseEnv({ AUTH_DISABLED: 'true', CBOS_IMPORT_HOURS: '7,24' });
 		assert.throws(() => loadConfig(), /CBOS_IMPORT_HOURS must be whole hours from 0 to 23/);
 		assert.throws(() => parseImportHours('7am'), /not "7am"/);
+	});
+
+	test('reads how long a ruleset run may take, 60 seconds unless set', () => {
+		setBaseEnv({ AUTH_DISABLED: 'true', RULESET_TIMEOUT_SECONDS: '' });
+		assert.equal(loadConfig().rulesetTimeoutSeconds, 60);
+
+		resetConfigCache();
+		setBaseEnv({ AUTH_DISABLED: 'true', RULESET_TIMEOUT_SECONDS: ' 120 ' });
+		assert.equal(loadConfig().rulesetTimeoutSeconds, 120);
+
+		resetConfigCache();
+		setBaseEnv({ AUTH_DISABLED: 'true', RULESET_TIMEOUT_SECONDS: '600' });
+		assert.throws(() => loadConfig(), /RULESET_TIMEOUT_SECONDS must be whole seconds from 20 to 220/);
+		resetConfigCache();
+		setBaseEnv({ AUTH_DISABLED: 'true', RULESET_TIMEOUT_SECONDS: '' });
+	});
+
+	test('accepts whole seconds from 20 to 220 for a ruleset run, and nothing else', () => {
+		assert.equal(parseRulesetTimeout(undefined), 60);
+		assert.equal(parseRulesetTimeout('20'), 20);
+		assert.equal(parseRulesetTimeout('220'), 220);
+		for (const bad of ['19', '221', '90.5', 'two minutes', '-60']) {
+			assert.throws(() => parseRulesetTimeout(bad), new RegExp(`not "${bad}"`));
+		}
 	});
 
 	test('returns cached config on subsequent calls', () => {

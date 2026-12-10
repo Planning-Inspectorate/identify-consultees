@@ -66,6 +66,24 @@ describe('runRulesetUrl', () => {
 });
 
 describe('buildPythonRulesetRunner', () => {
+	it('waits as long as it is told, and asks the function to stop 10s sooner', async () => {
+		const fetchMock = respondWith({ consultees: [] });
+		// core's fetchWithTimeout aborts the request on a timer of this length
+		const timeouts = mock.method(globalThis, 'setTimeout');
+		try {
+			const run = buildPythonRulesetRunner({
+				pythonFunctionUrl: 'http://localhost:7071/api/consultee-areas',
+				apiKey: 'shared-key',
+				timeoutSeconds: 120
+			});
+			await run(site, ruleset, 20_000);
+			assert.equal(JSON.parse(String(fetchMock.mock.calls[0].arguments[1]?.body)).timeoutSeconds, 110);
+			assert.ok(timeouts.mock.calls.some((call) => call.arguments[1] === 120_000));
+		} finally {
+			timeouts.mock.restore();
+		}
+	});
+
 	it("posts the site, radius and ruleset's conditions with the API key", async () => {
 		const fetchMock = respondWith({ consultees: [] });
 		const run = buildPythonRulesetRunner({

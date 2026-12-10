@@ -29,8 +29,8 @@ export type RulesetRunner = (
 // that on the smaller Azure databases. One request, within Front Door's timeout: whether to screen
 // the outline or its bounding box is decided up front (boundingBoxAbovePoints), not by trying the
 // outline and retrying on a timeout - that left the outline's queries running on the database while
-// the box's ran too
-const RUN_TIMEOUT_MS = 60_000;
+// the box's ran too. How long it may take is config's rulesetTimeoutSeconds (RULESET_TIMEOUT_SECONDS)
+const DEFAULT_RUN_TIMEOUT_SECONDS = 60;
 
 // the function stops its run - its queries too - this much sooner, so it's done before the request
 // is given up on and a slow run never outlives it. A query still sending rows can run a few seconds
@@ -86,15 +86,24 @@ export function buildPythonRulesetRunner(options: {
 	nearbyRadiusMetresByCategory?: Record<string, number>;
 	/** Screen a site more detailed than this against its bounding box (config/screening.yaml); 0 never does. */
 	boundingBoxAbovePoints?: number;
+	/** How long to wait for a run, in seconds; the function is asked to stop 10s sooner. */
+	timeoutSeconds?: number;
 }): RulesetRunner {
-	const { pythonFunctionUrl, apiKey, nearbyRadiusMetresByCategory = {}, boundingBoxAbovePoints = 0 } = options;
+	const {
+		pythonFunctionUrl,
+		apiKey,
+		nearbyRadiusMetresByCategory = {},
+		boundingBoxAbovePoints = 0,
+		timeoutSeconds = DEFAULT_RUN_TIMEOUT_SECONDS
+	} = options;
+	const runTimeoutMs = timeoutSeconds * 1000;
 	return async (site, ruleset, nearbyRadiusMetres, caseBoundaryId) => {
 		if (!pythonFunctionUrl) {
 			throw new Error('PYTHON_FUNCTION_URL is not configured');
 		}
 		const response = await fetchWithTimeout(
 			runRulesetUrl(pythonFunctionUrl),
-			{ timeoutMs: RUN_TIMEOUT_MS },
+			{ timeoutMs: runTimeoutMs },
 			{
 				method: 'POST',
 				// the function requires the x-api-key shared secret (see function_app.py) - a missing key
@@ -109,7 +118,7 @@ export function buildPythonRulesetRunner(options: {
 					// MB for a run touching whole counties - so it's still told
 					includeGeometry: false,
 					...(boundingBoxAbovePoints > 0 ? { boundingBoxAbovePoints } : {}),
-					timeoutSeconds: (RUN_TIMEOUT_MS - FUNCTION_STOPS_EARLIER_MS) / 1000,
+					timeoutSeconds: (runTimeoutMs - FUNCTION_STOPS_EARLIER_MS) / 1000,
 					...(caseBoundaryId ? { caseBoundaryId } : {}),
 					rules: ruleset.rules.map(({ id, logicType, categories, bufferMetres, hostCategory }) => ({
 						id,

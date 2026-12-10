@@ -33,6 +33,11 @@ export interface Config extends BaseConfig {
 	// screen a site whose simplified outline has more points than this against its bounding box -
 	// config/screening.yaml (see screening-config.ts); unset or 0 never does up front
 	boundingBoxAbovePoints?: number;
+	// how long a ruleset run may take, in seconds: the web app waits this long for the screening
+	// function, which stops its queries 10s sooner (ruleset-runner.ts). RULESET_TIMEOUT_SECONDS
+	// (Terraform's ruleset_timeout_seconds), 60 unless set. Front Door must wait longer than this,
+	// or it ends the page first while the run carries on
+	rulesetTimeoutSeconds: number;
 	// listen for CBOS's document events (its nsip-document Service Bus topic) and import a case's
 	// boundaries when one changes - see cbos/subscriber.ts. Undefined - off - unless
 	// CBOS_SUBSCRIBER_ENABLED=true and the namespace and subscription are set: the staging slot has
@@ -80,6 +85,23 @@ export function parseImportHours(value: string | undefined): number[] {
 		throw new Error(`CBOS_IMPORT_HOURS must be whole hours from 0 to 23, comma separated, not "${value}"`);
 	}
 	return [...new Set(hours)].toSorted((a, b) => a - b);
+}
+
+export const DEFAULT_RULESET_TIMEOUT_SECONDS = 60;
+
+/**
+ * RULESET_TIMEOUT_SECONDS: whole seconds from 20 (the function stops 10s sooner, so less leaves it
+ * no time) to 220 (App Service ends any request at 230s). Unset or empty is the default.
+ */
+export function parseRulesetTimeout(value: string | undefined): number {
+	if (value === undefined || value.trim() === '') {
+		return DEFAULT_RULESET_TIMEOUT_SECONDS;
+	}
+	const seconds = Number(value);
+	if (!Number.isInteger(seconds) || seconds < 20 || seconds > 220) {
+		throw new Error(`RULESET_TIMEOUT_SECONDS must be whole seconds from 20 to 220, not "${value}"`);
+	}
+	return seconds;
 }
 
 /** Where CBOS's document events are taken from: CBOS's Service Bus namespace, its topic, and our subscription. */
@@ -176,6 +198,7 @@ export function loadConfig(): Config {
 		BLOB_STORE_HOST,
 		CBOS_IMPORT_HOURS,
 		REFERENCE_DATA_CHANGES_ENABLED,
+		RULESET_TIMEOUT_SECONDS,
 		BLOB_STORE_CONTAINER,
 		CACHE_CONTROL_MAX_AGE,
 		GIT_SHA,
@@ -252,6 +275,7 @@ export function loadConfig(): Config {
 		nearbyRadiusMetresByCategory: nearbyConsultees.radiusMetresByCategory,
 		nearbyNsipRadiusMetres: nearbyConsultees.nsipRadiusMetres,
 		boundingBoxAbovePoints: screening.boundingBoxAbovePoints,
+		rulesetTimeoutSeconds: parseRulesetTimeout(RULESET_TIMEOUT_SECONDS),
 		cbosImportHours: parseImportHours(CBOS_IMPORT_HOURS),
 		cbosSubscriber: cbosSubscriberSettings(process.env),
 		referenceDataChanges: !isProduction || REFERENCE_DATA_CHANGES_ENABLED === 'true',
