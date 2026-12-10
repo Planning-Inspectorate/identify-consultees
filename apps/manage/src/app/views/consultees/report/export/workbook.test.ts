@@ -1,7 +1,7 @@
 import type { ConsulteeMatch, Ruleset } from '@pins/identify-consultees-database/src/geospatial/rulesets.ts';
 import assert from 'node:assert';
 import { describe, it } from 'node:test';
-import { parseReportConfig } from '../../../../report-config.ts';
+import { categorySettings, parseReportConfig } from '../../../../report-config.ts';
 import { NEARBY_NSIPS } from '../../nearby-nsips.ts';
 import type { ConsulteeAreaRecord, ReportExport } from './workbook.ts';
 import {
@@ -1025,6 +1025,11 @@ tabs:
 			})
 		);
 		const energy = categorySheet(sheets, 'Electricity generators with compulsory purchase order powers');
+		// the attributes come from config/report.yaml as it stands, so adding or removing one there
+		// doesn't need this test changing - it checks the tab follows the config, not what's in it
+		const listed = categorySettings('Electricity generators with compulsory purchase order powers').metadata;
+		assert.ok(Array.isArray(listed) && listed.some(({ attribute }) => attribute === 'PRIMARY_TYPE'));
+		const headings = [...new Set(listed.map(({ heading }) => heading))];
 		assert.deepStrictEqual(rowValues(energy.data[0]), [
 			'ID',
 			'Consultee',
@@ -1035,12 +1040,13 @@ tabs:
 			'Why identified',
 			'Source',
 			// every attribute the category lists, blank where this consultee has none
-			'Operator',
-			'Technology',
-			'Status',
-			'PINS reference'
+			...headings
 		]);
-		assert.deepStrictEqual(rowValues(energy.data[1]).slice(-4), [null, 'Solar', null, null]);
+		const primaryType = listed.find(({ attribute }) => attribute === 'PRIMARY_TYPE')!.heading;
+		assert.deepStrictEqual(
+			rowValues(energy.data[1]).slice(-headings.length),
+			headings.map((heading) => (heading === primaryType ? 'Solar' : null))
+		);
 		const admin = categorySheet(sheets, 'Parish, town and community councils');
 		// only the attributes listed - CODE, not NAME (the Consultee column already has it) or FID
 		assert.deepStrictEqual(rowValues(admin.data[0]), [
