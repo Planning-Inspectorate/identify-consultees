@@ -177,6 +177,25 @@ describe('report workbook', () => {
 		assert.deepStrictEqual(GROUP_TABS.at(-1), NEARBY_NSIPS);
 	});
 
+	it("names a category's worksheet as config/report.yaml's sheet says, and indexes its full name", () => {
+		const long = 'Ambulance trusts';
+		const config = parseReportConfig(`
+version: 2
+defaults:
+  columns: [consultee, category]
+  metadata: none
+  mapKm: 10
+tabs:
+  Public bodies:
+    categories:
+      ${long}: { sheet: Ambulance }
+`);
+		const sheets = sheetsOf(report({ added: [{ category: long, name: 'One', reason: '' }] }), config);
+		assert.equal(categorySheet(sheets, long).sheet, 'Ambulance');
+		// the Summary's index still names the category in full
+		assert.ok(sheets[0].data.map(rowValues).some((row) => row[0] === 'Ambulance' && row[1] === long));
+	});
+
 	it('creates distinct valid category sheets, including removals, and indexes their full names', () => {
 		const first = 'A very long category name with / invalid characters one';
 		const second = 'A very long category name with / invalid characters two';
