@@ -218,12 +218,13 @@ describe('parseRulesetCsv', () => {
 				'1,Administative boundaries,B Host Authority,Parish / Town / Community Councils,Intersects application site,0',
 				'1,Administative boundaries,D Bordering Authority,"County Councils, Unitary Authorities, National Parks & Broads bordering C Host County Councils",Borders host authority,0',
 				'1,Administative boundaries,C Host Authority,County Councils (Upper Tier Authorities),Intersects application site,0',
-				'1,Administative boundaries,Greater London Authority,Greater London Authority,Intersects application site buffer,35'
+				'1,Administative boundaries,Greater London Authority,Greater London Authority,Intersects application site buffer,35',
+				'1,Administative boundaries,a Bordering Authority,"District Councils, Unitary Authorities, National Parks & Broads bordering B Host District Councils",Borders host authority,0'
 			].join('\n')
 		);
 		assert.deepEqual(
 			rules.map((rule) => rule.shortName),
-			['A', 'B', 'D', 'C', '']
+			['A', 'B', 'D', 'C', '', 'A']
 		);
 	});
 
