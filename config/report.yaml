@@ -13,6 +13,8 @@
 #               group                   Group                    the reference data's broad group
 #               region                  Region
 #               whyIdentified           Why identified
+#               whyIdentifiedShort      Why identified reason code for Administrative boundaries;
+#                                       Why identified elsewhere
 #               source                  Source                   the ruleset that found it, or Manually added
 #               distanceKm              Distance from site (km)
 #               sourceId                ID                       the reference data's own id
@@ -54,7 +56,7 @@ defaults:
 
 tabs:
   Administrative boundaries:
-    columns: [sourceId, consultee, category, whyIdentified, source]
+    columns: [sourceId, consultee, category, whyIdentified, whyIdentifiedShort, source]
     categories:
       'Parish, town and community councils':
         { summary: 'Parish, town and community councils', sheet: Parish and community councils }

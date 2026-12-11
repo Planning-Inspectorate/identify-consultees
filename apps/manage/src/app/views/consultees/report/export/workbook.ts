@@ -7,14 +7,14 @@ import type { SheetData } from 'write-excel-file/node';
 import type { MetadataSelection, ReportColumn, ReportConfig } from '../../../../report-config.ts';
 import {
 	categorySettings,
-	REPORT_COLUMNS,
 	REPORT_CONFIG,
 	REPORT_TABS,
+	reportColumnHeading,
 	summaryLines,
 	tabSettings
 } from '../../../../report-config.ts';
 import { NEARBY_NSIPS, nsipType, splitNsipName } from '../../nearby-nsips.ts';
-import { describeReasons } from '../../reasons.ts';
+import { describeReasons, describeShortReasons } from '../../reasons.ts';
 import { addedConsulteeReason } from '../report-consultees.ts';
 import type { AddedConsultee, RemovedConsultee } from '../urls.ts';
 
@@ -240,6 +240,7 @@ interface RowSource {
 	category: string | null | undefined;
 	region: string | null | undefined;
 	whyIdentified: string;
+	whyIdentifiedShort: string;
 	/** The ruleset that identified it, by name - or "Manually added". */
 	source: string;
 	distanceMetres: number | null | undefined;
@@ -259,6 +260,7 @@ const COLUMN_CELLS: Record<ReportColumn, (row: RowSource) => Cell> = {
 	category: (row) => text(row.category),
 	region: (row) => text(row.region),
 	whyIdentified: (row) => ({ value: row.whyIdentified, wrap: true }),
+	whyIdentifiedShort: (row) => ({ value: row.whyIdentifiedShort, wrap: true }),
 	source: (row) => ({ value: row.source }),
 	group: (row) => text(row.record?.consulteeGroup),
 	subcategory: (row) => text(row.record?.consulteeSubcategory),
@@ -278,6 +280,7 @@ const COLUMN_WIDTHS: Record<ReportColumn, number> = {
 	category: 28,
 	region: 22,
 	whyIdentified: 60,
+	whyIdentifiedShort: 36,
 	source: 36,
 	group: 22,
 	subcategory: 22,
@@ -348,11 +351,15 @@ function metadataColumns(rows: SortableRow[]): string[] {
 	return [...headings];
 }
 
-function tabContent(rows: SortableRow[], columns: readonly ReportColumn[]): GroupTabContent {
+function tabContent(
+	rows: SortableRow[],
+	columns: readonly ReportColumn[],
+	headingContext: { tab: GroupTab; category?: string }
+): GroupTabContent {
 	const sorted = rows.sort(byCategoryThenName);
 	const headings = metadataColumns(sorted);
 	return {
-		header: [...columns.map((column) => REPORT_COLUMNS[column]), ...headings],
+		header: [...columns.map((column) => reportColumnHeading(column, headingContext)), ...headings],
 		widths: [
 			...columns.map((column) => COLUMN_WIDTHS[column]),
 			...headings.map((heading) => Math.min(40, Math.max(12, heading.length + 2)))
@@ -404,6 +411,9 @@ function groupTabs(report: ReportExport, config: ReportConfig): Map<GroupTab, Gr
 		const properties = match.feature.properties;
 		const tab = tabForMatch(match, report.ruleset);
 		const whyIdentified = describeReasons(match, report.ruleset, { nearby: false }).join('\n');
+		const whyIdentifiedShort = describeShortReasons(match, report.ruleset, { nearby: false })
+			.filter(Boolean) // don't show any empty short reasons
+			.join(', ');
 		rows.get(tab)!.push(
 			sortableRow(
 				{
@@ -413,6 +423,7 @@ function groupTabs(report: ReportExport, config: ReportConfig): Map<GroupTab, Gr
 					category: tab === NEARBY_NSIPS ? NEARBY_NSIPS : (record?.consulteeCategory ?? properties.consulteeCategory),
 					region: record?.region ?? properties.region,
 					whyIdentified,
+					whyIdentifiedShort,
 					source: removal ? removedSource(removal) : `${report.ruleset.name} ruleset`,
 					distanceMetres: match.distanceMetres,
 					record,
@@ -442,6 +453,7 @@ function groupTabs(report: ReportExport, config: ReportConfig): Map<GroupTab, Gr
 					category: add.category,
 					region: record?.region,
 					whyIdentified: addedConsulteeReason(add),
+					whyIdentifiedShort: '',
 					source: 'Manually added',
 					distanceMetres: add.distanceMetres,
 					record,
@@ -469,6 +481,7 @@ function groupTabs(report: ReportExport, config: ReportConfig): Map<GroupTab, Gr
 					category: removal.category,
 					region: undefined,
 					whyIdentified,
+					whyIdentifiedShort: '',
 					source: removedSource(removal),
 					distanceMetres: undefined,
 					record: undefined,
@@ -480,7 +493,9 @@ function groupTabs(report: ReportExport, config: ReportConfig): Map<GroupTab, Gr
 			)
 		);
 	}
-	return new Map([...rows].map(([tab, tabRows]) => [tab, tabContent(tabRows, tabSettings(tab, config).columns)]));
+	return new Map(
+		[...rows].map(([tab, tabRows]) => [tab, tabContent(tabRows, tabSettings(tab, config).columns, { tab })])
+	);
 }
 
 /** A date as the report writes it: "6 July 2026". */
@@ -705,7 +720,8 @@ export function buildReportSheets(report: ReportExport, config: ReportConfig = R
 		const name = sheetName(category, used, config.sheetNames[category]);
 		const content = tabContent(
 			rows.map((row) => sortableRow(row.source, tab, config)),
-			tabSettings(tab, config).columns
+			tabSettings(tab, config).columns,
+			{ tab, category }
 		);
 		return { category: category || 'No category', name, ...content };
 	});

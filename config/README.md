@@ -60,6 +60,8 @@ Save the sheet over its `<name>_ruleset.csv`, then run `npm run check-config`. A
 
 In `report.yaml`, change `columns` for the fixed columns (the list is at the top of the file), or `metadata` for the source data's attributes. Set them under `defaults`, a tab or a category: the nearest one wins.
 
+`whyIdentifiedShort` is available as an opt-in fixed column. It uses a rule's compact name: Administrative-boundary authority rules use their applicable A-D code, and other rules use their regular name. A row with several reasons joins the compact names with `, `; an addition or an unresolved/stale rule falls back to an empty string. Its heading is `Why identified reason code` on Administrative boundaries and `Why identified` elsewhere, decided using the `REPORT_COLUMNS` in `report-config.ts` `apps/manage/src/app/report-config`
+
 ### Change how far the maps look
 
 - Nearby consultees: `defaultRadiusKm`, or a category's distance, in `nearby-consultees.yaml`.

@@ -178,6 +178,7 @@ describe('parseRulesetCsv', () => {
 		assert.deepEqual(rule, {
 			id: 'b_host_unitary_authorities',
 			name: '"B" host Unitary Authorities',
+			shortName: 'B',
 			// the workbook's Group, as written - the report's export tabs follow it
 			group: 'Administative boundaries',
 			logicType: 'intersection',
@@ -195,6 +196,7 @@ describe('parseRulesetCsv', () => {
 		assert.deepEqual(rule, {
 			id: 'd_bordering_county_councils_unitary_authorities_national_parks_broads_bordering_c_host_county_councils',
 			name: '"D" County Councils, Unitary Authorities, National Parks & Broads bordering "C" host County Councils',
+			shortName: 'D',
 			group: 'Administative boundaries',
 			logicType: 'bordering',
 			categories: [
@@ -206,6 +208,23 @@ describe('parseRulesetCsv', () => {
 			hostCategory: 'County councils (upper-tier authorities)',
 			authorityRole: 'bordering'
 		});
+	});
+
+	test('stores the applicable A-D letter as each authority rule short name, or an empty string if its not a letter', () => {
+		const rules = parseRulesetCsv(
+			[
+				HEADER,
+				'1,Administative boundaries,A Bordering Authority,Community Councils bordering B Host Community Councils,Borders host authority,0',
+				'1,Administative boundaries,B Host Authority,Parish / Town / Community Councils,Intersects application site,0',
+				'1,Administative boundaries,D Bordering Authority,"County Councils, Unitary Authorities, National Parks & Broads bordering C Host County Councils",Borders host authority,0',
+				'1,Administative boundaries,C Host Authority,County Councils (Upper Tier Authorities),Intersects application site,0',
+				'1,Administative boundaries,Greater London Authority,Greater London Authority,Intersects application site buffer,35'
+			].join('\n')
+		);
+		assert.deepEqual(
+			rules.map((rule) => rule.shortName),
+			['A', 'B', 'D', 'C', '']
+		);
 	});
 
 	test('takes a buffer in km, keeps a row the same buffer and type apart, and reads a blank buffer as 0', () => {
@@ -228,6 +247,10 @@ describe('parseRulesetCsv', () => {
 				['cheshire_brine_area', 'cheshire  BRINE area', 0, ['Cheshire brine subsidence district']],
 				['railways', 'Railways', 0, ['Railways']]
 			]
+		);
+		assert.deepEqual(
+			rules.map((rule) => rule.shortName),
+			['', '', '', '']
 		);
 	});
 

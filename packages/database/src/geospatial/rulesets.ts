@@ -29,6 +29,8 @@ export type RuleLogicType = 'intersection' | 'bordering';
 export interface RuleCondition {
 	id: string;
 	name: string;
+	/** The report's compact reason: an authority's A-D code, or the regular rule name otherwise. */
+	shortName?: string;
 	/**
 	 * The rulesets workbook's Group (Administative boundaries, Public bodies, Energy, Transport,
 	 * Other) - the tab the exported report lists the condition's consultees on. Not sent to the
@@ -363,11 +365,30 @@ export function parseRulesetCsv(contents: string, settings: RulesetSettings = RU
 		ids.add(id);
 
 		const name = conditionName(cell('Category'), cell('Consultee Type(s)'));
+		const shortName = authority ? authority[1].toUpperCase() : '';
 		const group = cell('Group');
 		const role = authority ? { authorityRole: authority[2].toLowerCase() as AuthorityRole } : {};
 		return logicType === 'bordering'
-			? { id, name, group, logicType, categories: mapping.categories, hostCategory: mapping.hostCategory, ...role }
-			: { id, name, group, logicType, categories: mapping.categories, bufferMetres: bufferKm * 1000, ...role };
+			? {
+					id,
+					name,
+					shortName,
+					group,
+					logicType,
+					categories: mapping.categories,
+					hostCategory: mapping.hostCategory,
+					...role
+				}
+			: {
+					id,
+					name,
+					shortName,
+					group,
+					logicType,
+					categories: mapping.categories,
+					bufferMetres: bufferKm * 1000,
+					...role
+				};
 	});
 }
 
