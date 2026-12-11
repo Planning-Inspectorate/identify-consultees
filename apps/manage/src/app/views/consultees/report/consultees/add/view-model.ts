@@ -34,4 +34,8 @@ export interface AddConsulteeViewModel {
 	addForm: AddConsulteeForm;
 	/** The layout's error summary - present only after a failed submit, one entry per field. */
 	errorSummary?: { text: string; href: string }[];
+	notification?: {
+		titleText: string;
+		html?: string;
+	};
 }

@@ -8,6 +8,7 @@ import { skipIfDbUnavailable } from '../db-test-skip.ts';
 import { newDatabaseClient } from '../index.ts';
 import type { CaseBoundaryFeatureCollection } from './case-boundaries.ts';
 import {
+	countCaseReferencesExcluding,
 	findNearbyCases,
 	findOtherCases,
 	getCaseBoundariesByIds,
@@ -51,6 +52,117 @@ async function cleanup() {
 }
 
 describe('case boundaries (requires a local SQL Server - see docker-compose.yml)', () => {
+	test('counts distinct case references excluding one or more case IDs', async (t) => {
+		if (!dbAvailable) return skipIfDbUnavailable(t);
+
+		const ids = {
+			site: testBoundaryId,
+			siteOlder: '22222222-2222-2222-2222-222222222240',
+			other: '22222222-2222-2222-2222-222222222241',
+			otherOlder: '22222222-2222-2222-2222-222222222242',
+			third: '22222222-2222-2222-2222-222222222243',
+			far: '22222222-2222-2222-2222-222222222244',
+			unknown: '22222222-2222-2222-2222-222222222245'
+		};
+		const cleanupCountFixtures = async () =>
+			dbClient.$executeRaw`DELETE FROM case_boundary WHERE id IN (${Prisma.join(Object.values(ids))})`;
+
+		await cleanupCountFixtures();
+		try {
+			const countCases = [
+				{ name: 'no excluded IDs', excludedCaseIds: [] as string[], addedReferences: 4 },
+				{ name: 'malformed excluded ID', excludedCaseIds: ['not-a-uuid'], addedReferences: 4 },
+				{ name: 'one excluded ID', excludedCaseIds: [ids.site], addedReferences: 3 },
+				{
+					name: 'one excluded ID and one malformed ID',
+					excludedCaseIds: [ids.site, 'not-a-uuid'],
+					addedReferences: 3
+				},
+				{
+					name: 'one case with two submissions',
+					excludedCaseIds: [ids.site, ids.siteOlder],
+					addedReferences: 3
+				},
+				{ name: 'one other case ID', excludedCaseIds: [ids.other], addedReferences: 3 },
+				{
+					name: 'both submissions of another case',
+					excludedCaseIds: [ids.other, ids.otherOlder],
+					addedReferences: 3
+				},
+				{
+					name: 'site and one other case',
+					excludedCaseIds: [ids.site, ids.other],
+					addedReferences: 2
+				},
+				{ name: 'duplicate excluded IDs', excludedCaseIds: [ids.site, ids.site], addedReferences: 3 },
+				{
+					name: 'all fixture case IDs',
+					excludedCaseIds: [ids.site, ids.other, ids.third, ids.far],
+					addedReferences: 0
+				},
+				{ name: 'unknown case ID', excludedCaseIds: [ids.unknown], addedReferences: 4 },
+				{
+					name: 'site and unknown case IDs',
+					excludedCaseIds: [ids.site, ids.unknown],
+					addedReferences: 3
+				}
+			];
+			const countsBeforeFixtures = new Map<string, number>();
+			for (const testCase of countCases) {
+				countsBeforeFixtures.set(testCase.name, await countCaseReferencesExcluding(dbClient, testCase.excludedCaseIds));
+			}
+
+			await loadCaseBoundaries(dbClient, {
+				type: 'FeatureCollection',
+				features: [
+					{
+						id: ids.site,
+						type: 'Feature',
+						geometry: { type: 'Point', coordinates: [-35, 45] },
+						properties: { caseReference: 'NN900001', caseName: 'Count fixture site' }
+					},
+					{
+						id: ids.siteOlder,
+						type: 'Feature',
+						geometry: { type: 'Point', coordinates: [-35, 45] },
+						properties: { caseReference: 'NN900001', caseName: 'Count fixture site older submission' }
+					},
+					{
+						id: ids.other,
+						type: 'Feature',
+						geometry: { type: 'Point', coordinates: [-34, 45] },
+						properties: { caseReference: 'NN900002', caseName: 'Count fixture other' }
+					},
+					{
+						id: ids.otherOlder,
+						type: 'Feature',
+						geometry: { type: 'Point', coordinates: [-34, 45] },
+						properties: { caseReference: 'NN900002', caseName: 'Count fixture other older submission' }
+					},
+					{
+						id: ids.third,
+						type: 'Feature',
+						geometry: { type: 'Point', coordinates: [-33, 45] },
+						properties: { caseReference: 'NN900003', caseName: 'Count fixture third' }
+					},
+					{
+						id: ids.far,
+						type: 'Feature',
+						geometry: { type: 'Point', coordinates: [-32, 45] },
+						properties: { caseReference: 'NN900004', caseName: 'Count fixture far' }
+					}
+				]
+			});
+
+			for (const testCase of countCases) {
+				const count = await countCaseReferencesExcluding(dbClient, testCase.excludedCaseIds);
+				assert.equal(count - countsBeforeFixtures.get(testCase.name)!, testCase.addedReferences, testCase.name);
+			}
+		} finally {
+			await cleanupCountFixtures();
+		}
+	});
+
 	test('load, list, findNear and findIntersecting round-trip a stored boundary', async (t) => {
 		if (!dbAvailable) return skipIfDbUnavailable(t);
 
@@ -817,6 +929,7 @@ describe('case boundaries (requires a local SQL Server - see docker-compose.yml)
 
 		await cleanupCases();
 		try {
+			const countBeforeFixtures = await countCaseReferencesExcluding(dbClient, [ids.site]);
 			await loadCaseBoundaries(dbClient, {
 				type: 'FeatureCollection',
 				features: [
@@ -831,6 +944,10 @@ describe('case boundaries (requires a local SQL Server - see docker-compose.yml)
 					submission(ids.far, 'NN000004', square(-34.5, 45), new Date('2026-04-01T00:00:00Z'), 'far.geojson')
 				]
 			});
+			const countAfterFixtures = await countCaseReferencesExcluding(dbClient, [ids.site]);
+
+			// the site has two shapefiles but one case reference, and the three other cases are distinct
+			assert.equal(countAfterFixtures - countBeforeFixtures, 3);
 
 			const nearby = await findNearbyCases(dbClient, ids.site, 10_000);
 			assert.deepEqual(

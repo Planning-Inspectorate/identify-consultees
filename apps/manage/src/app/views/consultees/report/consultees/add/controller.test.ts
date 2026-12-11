@@ -33,9 +33,14 @@ function realProjectRow() {
 	};
 }
 
-function parishMatchRow(id = matchId, consultee = 'Little Snoring Parish Council', distanceMetres = 0) {
+function parishMatchRow(
+	id = matchId,
+	consultee = 'Little Snoring Parish Council',
+	distanceMetres = 0,
+	reasons = [{ type: 'condition' as const, conditionId: 'b_host_parish_town_community_councils' }]
+) {
 	return {
-		reasons: [{ type: 'condition' as const, conditionId: 'b_host_parish_town_community_councils' }],
+		reasons,
 		id,
 		geometryType: 'MultiLineString',
 		consulteeCategory: 'Parish, town and community councils',
@@ -143,13 +148,23 @@ const OTHER_CASES = [identifiedNsip, otherCase];
 // function (see rulesetRunnerReturning) rather than a query, the Nearby NSIPs case queries by
 // NEARBY_CASES (findNearbyCases, with the bounding-circle prefilter) and OTHER_CASES
 // (findOtherCases), and the consultee name lookup from STORED
-function dbReturning(rows: unknown[][], otherCases: unknown[] = OTHER_CASES) {
+function dbReturning(
+	rows: unknown[][],
+	otherCases: unknown[] = OTHER_CASES,
+	counts: { consulteeAreas?: number; caseBoundaries?: number } = {}
+) {
 	let call = 0;
 	return {
 		$queryRaw: mock.fn(async (sql: TemplateStringsArray, ...values: unknown[]) => {
 			const text = sql.join('');
 			// a query on the site alone (no table) - answer it with the site
 			if (!/\bFROM\b/.test(text)) return [realProjectRow().geometryWkt];
+			if (text.includes('FROM consultee_area') && text.includes('COUNT(*) AS count')) {
+				return [{ count: counts.consulteeAreas ?? 10 }];
+			}
+			if (text.includes('FROM case_boundary') && text.includes('COUNT(DISTINCT boundary.caseReference)')) {
+				return [{ total: counts.caseBoundaries ?? 10 }];
+			}
 			if (text.includes('PARTITION BY caseReference')) {
 				return text.includes('EnvelopeCenter') ? NEARBY_CASES : otherCases;
 			}
@@ -207,8 +222,11 @@ function dbReturning(rows: unknown[][], otherCases: unknown[] = OTHER_CASES) {
 	};
 }
 
-const service = (rulesetRunner: unknown = rulesetRunnerReturning(RUN)) => ({
-	db: dbReturning([[realProjectRow()]]),
+const service = (
+	rulesetRunner: unknown = rulesetRunnerReturning(RUN),
+	counts: { consulteeAreas?: number; caseBoundaries?: number } = {}
+) => ({
+	db: dbReturning([[realProjectRow()]], OTHER_CASES, counts),
 	logger: mockLogger(),
 	nearbyConsulteeRadiusMetres: 20_000,
 	rulesetRunner
@@ -233,8 +251,21 @@ const submit = async (body: unknown, query: Record<string, unknown> = parishQuer
 };
 
 // the Nearby NSIPs page is only offered when they're looked for - a radius over 0
-const nsipService = (rulesetRunner: unknown = rulesetRunnerReturning([])) => ({
-	...service(rulesetRunner),
+const nsipMatchRow = (id: string, name: string) => ({
+	id,
+	consulteeCategory: 'NSIPs',
+	consultee: name,
+	region: null,
+	distanceMetres: 0,
+	reasons: [{ type: 'nearbyNsip' as const, radiusMetres: 35_000 }]
+});
+const nsipService = (
+	rulesetRunner: unknown = rulesetRunnerReturning([
+		nsipMatchRow(identifiedNsip.id, 'Neighbouring Solar Farm (EN010200)')
+	]),
+	counts: { consulteeAreas?: number; caseBoundaries?: number } = {}
+) => ({
+	...service(rulesetRunner, counts),
 	nearbyNsipRadiusMetres: 35_000
 });
 const nsipQuery = { ruleset: 'england-wales-post-20240430', category: 'NSIPs' };
@@ -247,6 +278,18 @@ const submitNsip = async (body: unknown) => {
 	);
 	return res;
 };
+
+const tenParishIds = Array.from(
+	{ length: 10 },
+	(_, index) => `10000000-0000-0000-0000-${String(index + 1).padStart(12, '0')}`
+);
+const tenNsipIds = Array.from(
+	{ length: 10 },
+	(_, index) => `20000000-0000-0000-0000-${String(index + 1).padStart(12, '0')}`
+);
+const selectionEntry = (id: string, name: string, category: string, reason = 'r') =>
+	JSON.stringify({ i: id, c: category, n: name, r: reason });
+
 const viewModelOf = (res: ReturnType<typeof rendering>) =>
 	res.render.mock.calls[0].arguments[1] as unknown as Record<string, any>;
 
@@ -257,7 +300,6 @@ describe('add a consultee page', () => {
 			{ params: { caseId: realProjectId }, query: parishQuery } as never,
 			res as never
 		);
-
 		assert.strictEqual(res.render.mock.calls[0].arguments[0], 'views/consultees/report/consultees/add/view.njk');
 		const viewModel = viewModelOf(res);
 		assert.strictEqual(viewModel.pageHeading, 'Add a consultee');
@@ -277,6 +319,191 @@ describe('add a consultee page', () => {
 		assert.match(html, /govuk-heading-l/);
 		assert.match(html, /govuk-label--m/);
 	});
+
+	const capacityCases = [
+		{
+			name: 'parishes: shows a notification when there are no consultees in the category',
+			category: 'parishes',
+			total: 0,
+			identified: 0,
+			added: 0,
+			removed: 0,
+			remainingConsulteeAreas: 0,
+			showsNotification: true
+		},
+		{
+			name: 'parishes: allows additions when 10 consultees exist but none are identified',
+			category: 'parishes',
+			total: 10,
+			identified: 0,
+			added: 0,
+			removed: 0,
+			remainingConsulteeAreas: 10,
+			showsNotification: false
+		},
+		{
+			name: 'parishes: shows a notification when 10 identified consultees have no selection',
+			category: 'parishes',
+			total: 10,
+			identified: 10,
+			added: 0,
+			removed: 0,
+			remainingConsulteeAreas: 0,
+			showsNotification: true
+		},
+		{
+			name: 'parishes: allows additions after 2 of 10 identified consultees are removed',
+			category: 'parishes',
+			total: 10,
+			identified: 10,
+			added: 0,
+			removed: 2,
+			remainingConsulteeAreas: 2,
+			showsNotification: false
+		},
+		{
+			name: 'parishes: shows a notification when 8 identified consultees and 2 additions fill the category',
+			category: 'parishes',
+			total: 10,
+			identified: 8,
+			added: 2,
+			removed: 0,
+			remainingConsulteeAreas: 0,
+			showsNotification: true
+		},
+		{
+			name: 'parishes: allows additions after 2 additions and 2 removals leave 8 listed consultees',
+			category: 'parishes',
+			total: 10,
+			identified: 8,
+			added: 2,
+			removed: 2,
+			remainingConsulteeAreas: 2,
+			showsNotification: false
+		},
+		{
+			name: 'Nearby NSIPs: shows a notification when there are no cases',
+			category: 'NSIPs',
+			total: 0,
+			identified: 0,
+			added: 0,
+			removed: 0,
+			remainingCaseReferences: 0,
+			showsNotification: true
+		},
+		{
+			name: 'Nearby NSIPs: allows additions when 10 cases exist but none are identified',
+			category: 'NSIPs',
+			total: 10,
+			identified: 0,
+			added: 0,
+			removed: 0,
+			remainingCaseReferences: 10,
+			showsNotification: false
+		},
+		{
+			name: 'Nearby NSIPs: shows a notification when 10 identified cases have no selection',
+			category: 'NSIPs',
+			total: 10,
+			identified: 10,
+			added: 0,
+			removed: 0,
+			remainingCaseReferences: 0,
+			showsNotification: true
+		},
+		{
+			name: 'Nearby NSIPs: allows additions after 2 of 10 identified cases are removed',
+			category: 'NSIPs',
+			total: 10,
+			identified: 10,
+			added: 0,
+			removed: 2,
+			remainingCaseReferences: 2,
+			showsNotification: false
+		},
+		{
+			name: 'Nearby NSIPs: shows a notification when 8 identified cases and 2 additions fill the category',
+			category: 'NSIPs',
+			total: 10,
+			identified: 8,
+			added: 2,
+			removed: 0,
+			remainingCaseReferences: 0,
+			showsNotification: true
+		},
+		{
+			name: 'Nearby NSIPs: allows additions after 2 additions and 2 removals leave 8 listed cases',
+			category: 'NSIPs',
+			total: 10,
+			identified: 8,
+			added: 2,
+			removed: 2,
+			remainingCaseReferences: 2,
+			showsNotification: false
+		}
+	] as const;
+
+	for (const testCase of capacityCases) {
+		it(testCase.name, async () => {
+			const isParish = testCase.category === 'parishes';
+			const ids = isParish ? tenParishIds : tenNsipIds;
+			const query = isParish ? parishQuery : nsipQuery;
+			const run = isParish
+				? ids
+						.slice(0, testCase.total)
+						.map((id, index) =>
+							parishMatchRow(
+								id,
+								`Identified Parish ${index + 1}`,
+								1_000 + index,
+								index < testCase.identified ? undefined : nearby
+							)
+						)
+				: ids
+						.slice(0, testCase.identified)
+						.map((id, index) =>
+							nsipMatchRow(id, `Identified NSIP ${index + 1} (EN010${String(index + 1).padStart(3, '0')})`)
+						);
+			const additions = ids
+				.slice(testCase.identified, testCase.identified + testCase.added)
+				.map((id, index) =>
+					selectionEntry(
+						id,
+						isParish
+							? `Added Parish ${index + 1}`
+							: `Added NSIP ${index + 1} (EN010${String(testCase.identified + index + 1).padStart(3, '0')})`,
+						query.category
+					)
+				);
+			const mockService = isParish
+				? service(rulesetRunnerReturning(run), {
+						consulteeAreas: testCase.remainingConsulteeAreas
+					})
+				: nsipService(rulesetRunnerReturning(run), {
+						caseBoundaries: 'remainingCaseReferences' in testCase ? testCase.remainingCaseReferences : testCase.total
+					});
+			const handler = buildReportConsulteeAddPage(mockService as never);
+			const request = {
+				params: { caseId: realProjectId },
+				query: {
+					...query,
+					...(additions.length ? { add: additions } : {}),
+					...(testCase.removed ? { exclude: ids.slice(0, testCase.removed) } : {})
+				}
+			};
+			const res = rendering();
+
+			await handler(request as never, res as never);
+
+			const expected = testCase.showsNotification
+				? {
+						titleText: 'Important',
+						html: '<h3 class="govuk-notification-banner__heading">All available consultees have already been added.</h3>'
+					}
+				: undefined;
+			assert.deepStrictEqual(viewModelOf(res).notification, expected);
+		});
+	}
 
 	it('starts the name filled when a map Add link passes ?name=', async () => {
 		const res = rendering();
@@ -773,8 +1000,9 @@ describe('add a consultee page', () => {
 			n: 'Neighbouring Solar Farm (EN010200)',
 			r: 'Withdrawn'
 		});
+		const removedNsipService = nsipService(rulesetRunnerReturning([]));
 		const res = rendering();
-		await buildReportConsulteeAddPage(nsipService() as never)(
+		await buildReportConsulteeAddPage(removedNsipService as never)(
 			{ params: { caseId: realProjectId }, query: { ...nsipQuery, exclude: removedNsip } } as never,
 			res as never
 		);
@@ -784,7 +1012,7 @@ describe('add a consultee page', () => {
 		]);
 
 		const added = rendering();
-		await buildReportConsulteeAddSubmit(nsipService() as never)(
+		await buildReportConsulteeAddSubmit(removedNsipService as never)(
 			{
 				params: { caseId: realProjectId },
 				query: { ...nsipQuery, exclude: removedNsip },
