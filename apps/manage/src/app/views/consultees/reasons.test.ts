@@ -99,6 +99,22 @@ describe('describeShortReasons', () => {
 		assert.deepEqual(describeShortReasons(match, ruleset), ['A']);
 	});
 
+	it('deduplicates compact values produced by different conditions', () => {
+		const match: ConsulteeMatch = {
+			feature: { id: 'a', properties: {} },
+			distanceMetres: 0,
+			reasons: [
+				{ type: 'condition', conditionId: 'bordering' },
+				{ type: 'condition', conditionId: 'bordering-copy' }
+			]
+		};
+		const rulesWithRepeatedCode: Ruleset = {
+			...ruleset,
+			rules: [...ruleset.rules, { ...ruleset.rules.find((rule) => rule.id === 'bordering')!, id: 'bordering-copy' }]
+		};
+		assert.deepEqual(describeShortReasons(match, rulesWithRepeatedCode), ['A']);
+	});
+
 	it('falls back to an empty string if there is no description', () => {
 		const match = {
 			feature: { id: 'a', properties: {} },

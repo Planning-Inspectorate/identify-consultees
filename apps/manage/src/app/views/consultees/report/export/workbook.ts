@@ -412,7 +412,7 @@ function groupTabs(report: ReportExport, config: ReportConfig): Map<GroupTab, Gr
 		const tab = tabForMatch(match, report.ruleset);
 		const whyIdentified = describeReasons(match, report.ruleset, { nearby: false }).join('\n');
 		const whyIdentifiedShort = describeShortReasons(match, report.ruleset, { nearby: false })
-			.filter(Boolean) // don't show any empty short reasons
+			.filter((reason) => reason !== '')
 			.join(', ');
 		rows.get(tab)!.push(
 			sortableRow(
