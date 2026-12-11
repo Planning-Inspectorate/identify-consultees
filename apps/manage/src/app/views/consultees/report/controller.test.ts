@@ -251,16 +251,18 @@ describe('consultee report check page', () => {
 		assert.ok(viewModel.generateReportUrl.includes(`add=${urlParam(parishAdd)}`));
 	});
 
-	it('should list the first five names and put the rest behind "Show X more"', async () => {
+	it('should list the first five names, in alphabetical order, and put the rest behind "Show X more"', async () => {
 		const nunjucks = configureNunjucks();
 		const mockRes = {
 			status: mock.fn(() => mockRes),
 			render: mock.fn((view, data) => nunjucks.render(view, data))
 		};
+
+		const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 		const manyParishes = Array.from({ length: 12 }, (_, i) => ({
 			...parishMatchRow(),
 			id: `55555555-5555-5555-5555-${String(i + 1).padStart(12, '0')}`,
-			consultee: `Parish Council ${i + 1}`
+			consultee: `Parish Council ${letters[12 - i - 1]}`
 		}));
 		const db = dbReturning([[realProjectRow()], manyParishes]);
 		await handlerFor(db)(
@@ -279,12 +281,12 @@ describe('consultee report check page', () => {
 		// .pins-show-more in style.scss) - both labels ship inside the one summary
 		assert.match(html, /class="govuk-details pins-show-more"/);
 		assert.match(html, /pins-show-more__less">Show less/);
-		assert.strictEqual(html.match(/<li>Parish Council \d+<\/li>/g)?.length, 12);
+		assert.strictEqual(html.match(/<li>Parish Council [A-Z]+<\/li>/g)?.length, 12);
 		const shown = html.slice(0, html.indexOf('Show all 12 consultees'));
-		assert.match(shown, /<li>Parish Council 5<\/li>/);
-		assert.doesNotMatch(shown, /Parish Council 6/);
+		assert.match(shown, /<li>Parish Council E<\/li>/);
+		assert.doesNotMatch(shown, /Parish Council F/);
 		const details = html.slice(html.indexOf('Show all 12 consultees'), html.indexOf('</details>'));
-		assert.match(details, /<li>Parish Council 12<\/li>/);
+		assert.match(details, /<li>Parish Council L<\/li>/);
 	});
 
 	it('should leave out a group the ruleset covers no categories in', () => {

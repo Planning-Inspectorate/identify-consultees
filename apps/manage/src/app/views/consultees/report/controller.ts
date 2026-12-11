@@ -30,6 +30,16 @@ import type {
 	ReportCreatedViewModel
 } from './view-model.ts';
 
+function insertInOrder<T>(array: T[], item: T, compare: (a: T, b: T) => number): T[] {
+	const index = array.findIndex((existing) => compare(item, existing) < 0);
+	if (index === -1) {
+		array.push(item);
+	} else {
+		array.splice(index, 0, item);
+	}
+	return array;
+}
+
 /**
  * Every category the ruleset covers, in the order its rules name them, then any other category its
  * conditions identified consultees in (see reportCategories), then Nearby NSIPs when they're looked
@@ -43,6 +53,7 @@ import type {
  * appear and hand-added ones do. Groups with no categories at all are left out.
  * "NSIPs" is spelled out (see categories.ts's categoryDisplayName) - the group heading, and
  * its row label inside that card.
+ * Consultees are listed alphabetically within each category.
  */
 
 export function groupedConsultees(
@@ -58,11 +69,15 @@ export function groupedConsultees(
 	for (const match of identified) {
 		const category = match.feature.properties.consulteeCategory;
 		if (category && !excluded.has(match.feature.id)) {
-			names.set(category, [...(names.get(category) ?? []), consulteeName(match)]);
+			const namesForCategory = names.get(category) ?? [];
+			insertInOrder(namesForCategory, consulteeName(match), (a, b) => a.localeCompare(b));
+			names.set(category, namesForCategory);
 		}
 	}
 	for (const add of selection.adds) {
-		names.set(add.category, [...(names.get(add.category) ?? []), add.name]);
+		const namesForCategory = names.get(add.category) ?? [];
+		insertInOrder(namesForCategory, add.name, (a, b) => a.localeCompare(b));
+		names.set(add.category, namesForCategory);
 	}
 	const row = (category: string): IdentifiedConsultee => ({
 		name: categoryDisplayName(category),
