@@ -7,6 +7,7 @@ import {
 	REPORT_COLUMNS,
 	REPORT_CONFIG,
 	REPORT_TABS,
+	reportColumnHeading,
 	summaryLabelProblems,
 	summaryLines,
 	tabForCategorySettings,
@@ -85,6 +86,7 @@ describe('report config', () => {
 			],
 			mapMarginMetres: 20_000
 		});
+
 		assert.deepEqual(categorySettings('Police and crime commissioners', config), {
 			metadata: 'none',
 			mapMarginMetres: 30_000
@@ -105,6 +107,18 @@ describe('report config', () => {
 			assert.deepEqual(categorySettings(category, config), config.defaults, String(category));
 		}
 		assert.deepEqual(categorySettings('Not configured'), REPORT_CONFIG.defaults);
+	});
+
+	test('resolves fixed-column headings from the report tab context', () => {
+		assert.equal(reportColumnHeading('consultee', { tab: 'Administrative boundaries' }), 'Consultee');
+		assert.equal(
+			reportColumnHeading('whyIdentifiedShort', {
+				tab: 'Administrative boundaries',
+				category: 'Parish, town and community councils'
+			}),
+			'Why identified reason code'
+		);
+		assert.equal(reportColumnHeading('whyIdentifiedShort', { tab: 'Public bodies' }), 'Why identified');
 	});
 
 	test("finds a category's tab from its group, Nearby NSIPs from its own", () => {

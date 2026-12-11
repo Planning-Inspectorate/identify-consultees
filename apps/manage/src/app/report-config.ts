@@ -13,12 +13,25 @@ import { NEARBY_NSIPS } from './views/consultees/nearby-nsips.ts';
  * Each category has its own worksheet. See the file for what each setting means.
  */
 
+export interface ReportColumnHeadingContext {
+	tab: ReportTab;
+	category?: string;
+}
+
+export type ReportColumnHeading = string | ((context: ReportColumnHeadingContext) => string);
+
 /** The workbook's fixed columns, by the name config/report.yaml uses, with their headings. */
 export const REPORT_COLUMNS = {
 	consultee: 'Consultee',
 	category: 'Category',
 	region: 'Region',
 	whyIdentified: 'Why identified',
+	whyIdentifiedShort: ({ tab }: ReportColumnHeadingContext) => {
+		if (tab === 'Administrative boundaries') {
+			return 'Why identified reason code';
+		}
+		return 'Why identified';
+	},
 	source: 'Source',
 	group: 'Group',
 	subcategory: 'Subcategory',
@@ -29,9 +42,18 @@ export const REPORT_COLUMNS = {
 	sourceId: 'ID',
 	geometryType: 'Geometry type',
 	lastUpdated: 'Last updated'
-} as const;
+} as const satisfies Record<string, ReportColumnHeading>;
 
 export type ReportColumn = keyof typeof REPORT_COLUMNS;
+
+export function reportColumnHeading(column: ReportColumn, context: ReportColumnHeadingContext): string {
+	const heading = REPORT_COLUMNS[column];
+	if (typeof heading === 'function') {
+		return heading(context);
+	}
+
+	return heading;
+}
 
 /** Which metadata attributes a category exports: all, none, or these attributes under these headings. */
 export type MetadataSelection = 'all' | 'none' | { attribute: string; heading: string }[];

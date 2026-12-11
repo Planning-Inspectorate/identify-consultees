@@ -44,3 +44,23 @@ export function describeReasons(match: ConsulteeMatch, ruleset: Ruleset, options
 	const reasons = options.nearby === false ? match.reasons.filter((reason) => reason.type !== 'nearby') : match.reasons;
 	return [...new Set(reasons.map((reason) => describeReason(reason, ruleset)))];
 }
+
+function describeShortReason(reason: ConsulteeReason, ruleset: Ruleset): string {
+	if (reason.type !== 'condition') {
+		return '';
+	}
+	return ruleset.rules.find((candidate) => candidate.id === reason.conditionId)?.shortName ?? '';
+}
+
+/**
+ * Every compact reason for a report row: a parsed rule's short name, or its normal description when
+ * that rule is no longer available. Regular parsed rules use their name without buffer wording.
+ */
+export function describeShortReasons(
+	match: ConsulteeMatch,
+	ruleset: Ruleset,
+	options: { nearby?: boolean } = {}
+): string[] {
+	const reasons = options.nearby === false ? match.reasons.filter((reason) => reason.type !== 'nearby') : match.reasons;
+	return [...new Set(reasons.map((reason) => describeShortReason(reason, ruleset)))];
+}

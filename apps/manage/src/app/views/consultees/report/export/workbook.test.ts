@@ -23,6 +23,7 @@ const ruleset: Ruleset = {
 		{
 			id: 'b_host_parish',
 			name: '"B" host Parish Councils',
+			shortName: 'B',
 			group: 'Administative boundaries',
 			logicType: 'intersection',
 			categories: ['Parish, town and community councils'],
@@ -31,12 +32,21 @@ const ruleset: Ruleset = {
 		{
 			id: 'hospitals_10km',
 			name: 'Hospitals',
+			shortName: 'Hospitals',
 			group: 'Public bodies',
 			logicType: 'intersection',
 			categories: ['Hospitals operated by NHS trusts and NHS foundation trusts (England)'],
 			bufferMetres: 10_000
 		},
-		{ id: 'odd', name: 'Odd', group: 'Unheard of', logicType: 'intersection', categories: ['Odd'], bufferMetres: 0 }
+		{
+			id: 'odd',
+			name: 'Odd',
+			shortName: 'Odd',
+			group: 'Unheard of',
+			logicType: 'intersection',
+			categories: ['Odd'],
+			bufferMetres: 0
+		}
 	]
 };
 
@@ -127,6 +137,90 @@ describe('report workbook', () => {
 		assert.ok(values.includes('=cmd|"/c calc"!A0'));
 		assert.ok(values.includes('+SUM(1)'));
 		assert.ok(values.includes('\t=evil()'));
+	});
+
+	it('exports joined short names and context-dependent headings, falling back to full reasons', () => {
+		const config = parseReportConfig(`
+version: 2
+defaults:
+  columns: [whyIdentified, whyIdentifiedShort]
+  metadata: none
+  mapKm: 10
+`);
+		const withBordering: Ruleset = {
+			...ruleset,
+			rules: [
+				...ruleset.rules,
+				{
+					id: 'a_bordering_parish',
+					name: '"A" parishes bordering "B" host parishes',
+					shortName: 'A',
+					group: 'Administative boundaries',
+					logicType: 'bordering',
+					categories: ['Parish, town and community councils'],
+					hostCategory: 'Parish, town and community councils'
+				}
+			]
+		};
+		const adminMatch = {
+			...match('a', 'Parish, town and community councils', 'Abbey', 'a_bordering_parish'),
+			reasons: [
+				{ type: 'condition' as const, conditionId: 'a_bordering_parish' },
+				{ type: 'condition' as const, conditionId: 'b_host_parish' },
+				{ type: 'condition' as const, conditionId: 'retired-condition' }
+			]
+		};
+		const sheets = buildReportSheets(
+			report({
+				ruleset: withBordering,
+				identified: [
+					adminMatch,
+					match(
+						'h',
+						'Hospitals operated by NHS trusts and NHS foundation trusts (England)',
+						'General Hospital',
+						'hospitals_10km'
+					)
+				],
+				// A manually added row has no parsed rule, so its short value remains its full reason.
+				added: [
+					{
+						category: 'Parish, town and community councils',
+						name: 'Beckham',
+						reason: 'Chosen by the user'
+					}
+				],
+				removed: [
+					{
+						removedAddition: true,
+						category: 'Parish, town and community councils',
+						name: 'Celyn',
+						reason: 'No longer needed'
+					}
+				]
+			}),
+			config
+		);
+		const admin = categorySheet(sheets, 'Parish, town and community councils');
+		assert.deepEqual(rowValues(admin.data[0]), ['Why identified', 'Why identified reason code']);
+		assert.deepEqual(rowValues(admin.data[1]), [
+			'"A" parishes bordering "B" host parishes\n"B" host Parish Councils: intersects the site\nretired-condition',
+			'A, B'
+		]);
+		const added = admin.data.find((row) => rowValues(row)[0] === 'Chosen by the user');
+		assert.ok(added);
+		assert.deepEqual(rowValues(added), ['Chosen by the user', '']);
+		const removed = admin.data.find((row) => rowValues(row)[0] === 'Manually added');
+		assert.ok(removed);
+		assert.deepEqual(rowValues(removed), ['Manually added', '']);
+		assert.deepEqual(
+			admin.columns.map((column) => column.width),
+			[60, 36]
+		);
+
+		const hospitals = categorySheet(sheets, 'Hospitals operated by NHS trusts and NHS foundation trusts (England)');
+		assert.deepEqual(rowValues(hospitals.data[0]), ['Why identified', 'Why identified']);
+		assert.deepEqual(rowValues(hospitals.data[1]), ['Hospitals: within 10km of the site', 'Hospitals']);
 	});
 
 	it("puts a match on its first condition's group tab, matching either spelling of the first group", () => {
@@ -1073,6 +1167,7 @@ tabs:
 			'Consultee',
 			'Category',
 			'Why identified',
+			'Why identified reason code',
 			'Source',
 			'External code'
 		]);
