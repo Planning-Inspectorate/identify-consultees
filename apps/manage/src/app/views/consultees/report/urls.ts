@@ -490,7 +490,7 @@ export function selectionParams(selection: ConsulteeSelection): { name: string; 
 
 /**
  * The static map for one category's visible (non-excluded) matches, with the nearby consultees
- * added by hand (`include`) drawn as identified - legacy name-only additions have no area to map.
+ * added by hand (`include`) drawn as identified - name-only additions have no area to map.
  */
 export function categoryStaticMapUrl(
 	caseId: string,

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import { after, before, describe, test } from 'node:test';
+import { after, before, describe, mock, test } from 'node:test';
 import type { PrismaClient } from '../client/client.ts';
+import { Prisma } from '../client/client.ts';
 import { loadConfig } from '../configuration/config.ts';
 import { acquireDbTestLock, releaseDbTestLock } from '../db-test-lock.ts';
 import { skipIfDbUnavailable } from '../db-test-skip.ts';
@@ -11,6 +12,7 @@ import {
 	bufferGeometryForDisplay,
 	consulteeAreaDetails,
 	consulteeAreaTable,
+	countConsulteeAreasExcluding,
 	datasetInUse,
 	dataWatermark,
 	findConsulteeAreasByName,
@@ -55,7 +57,136 @@ async function cleanup() {
 	await dbClient.$executeRaw`DELETE FROM consultee_area WHERE id IN (${testAreaId}, ${secondAreaId}, ${thirdAreaId})`;
 }
 
+test('countConsulteeAreasExcluding filters malformed IDs before querying', async () => {
+	const query = mock.fn(async () => [{ count: 2 }]);
+	const client = { $queryRaw: query } as unknown as PrismaClient;
+	const validId = '11111111-1111-1111-1111-111111111111';
+
+	assert.equal(await countConsulteeAreasExcluding(client, 'parishes', ['not-a-uuid', validId]), 2);
+	assert.deepStrictEqual(JSON.parse(query.mock.calls[0].arguments[1] as string), [{ id: validId }]);
+});
+
 describe('consultee areas (requires a local SQL Server - see docker-compose.yml)', () => {
+	test('counts consultee areas in a category', async (t) => {
+		if (!dbAvailable) return skipIfDbUnavailable(t);
+
+		const ids = {
+			parishOne: '11111111-1111-1111-1111-111111111120',
+			parishTwo: '11111111-1111-1111-1111-111111111121',
+			parishThree: '11111111-1111-1111-1111-111111111122',
+			parishFour: '11111111-1111-1111-1111-111111111123',
+			otherCategoryOne: '11111111-1111-1111-1111-111111111124',
+			otherCategoryTwo: '11111111-1111-1111-1111-111111111125',
+			unknown: '11111111-1111-1111-1111-111111111126'
+		};
+		const category = 'Parish, town and community councils';
+		const otherCategory = 'Environment Agency';
+
+		const cleanupCountFixtures = async () =>
+			dbClient.$executeRaw`DELETE FROM consultee_area WHERE id IN (${Prisma.join(Object.values(ids))})`;
+
+		await cleanupCountFixtures();
+		try {
+			const countCases = [
+				{ name: 'no excluded IDs', category, existingIds: [] as string[], addedAreas: 4 },
+				{ name: 'malformed excluded ID', category, existingIds: ['not-a-uuid'], addedAreas: 4 },
+				{ name: 'one excluded ID', category, existingIds: [ids.parishOne], addedAreas: 3 },
+				{
+					name: 'one excluded ID and one malformed ID',
+					category,
+					existingIds: [ids.parishOne, 'not-a-uuid'],
+					addedAreas: 3
+				},
+				{ name: 'two excluded IDs', category, existingIds: [ids.parishOne, ids.parishTwo], addedAreas: 2 },
+				{ name: 'duplicate excluded IDs', category, existingIds: [ids.parishOne, ids.parishOne], addedAreas: 3 },
+				{ name: 'unknown excluded ID', category, existingIds: [ids.unknown], addedAreas: 4 },
+				{ name: 'target and unknown excluded IDs', category, existingIds: [ids.parishOne, ids.unknown], addedAreas: 3 },
+				{
+					name: 'all target category IDs',
+					category,
+					existingIds: [ids.parishOne, ids.parishTwo, ids.parishThree, ids.parishFour],
+					addedAreas: 0
+				},
+				{
+					name: 'IDs from another category',
+					category,
+					existingIds: [ids.otherCategoryOne, ids.otherCategoryTwo],
+					addedAreas: 4
+				},
+				{
+					name: 'unknown category',
+					category: 'Count fixture category that does not exist',
+					existingIds: [],
+					addedAreas: 0
+				},
+				{
+					name: 'target and another-category IDs',
+					category,
+					existingIds: [ids.parishOne, ids.otherCategoryOne],
+					addedAreas: 3
+				}
+			];
+
+			const countsBeforeFixtures = new Map<string, number>();
+			for (const testCase of countCases) {
+				countsBeforeFixtures.set(
+					testCase.name,
+					await countConsulteeAreasExcluding(dbClient, testCase.category, testCase.existingIds)
+				);
+			}
+
+			await loadConsulteeAreas(dbClient, {
+				type: 'FeatureCollection',
+				features: [
+					{
+						id: ids.parishOne,
+						type: 'Feature',
+						geometry: { type: 'Point', coordinates: [-35, 45] },
+						properties: { consulteeCategory: category, consultee: 'Count fixture parish 1' }
+					},
+					{
+						id: ids.parishTwo,
+						type: 'Feature',
+						geometry: { type: 'Point', coordinates: [-34.9, 45] },
+						properties: { consulteeCategory: category, consultee: 'Count fixture parish 2' }
+					},
+					{
+						id: ids.parishThree,
+						type: 'Feature',
+						geometry: { type: 'Point', coordinates: [-34.8, 45] },
+						properties: { consulteeCategory: category, consultee: 'Count fixture parish 3' }
+					},
+					{
+						id: ids.parishFour,
+						type: 'Feature',
+						geometry: { type: 'Point', coordinates: [-34.7, 45] },
+						properties: { consulteeCategory: category, consultee: 'Count fixture parish 4' }
+					},
+					{
+						id: ids.otherCategoryOne,
+						type: 'Feature',
+						geometry: { type: 'Point', coordinates: [-34.6, 45] },
+						properties: { consulteeCategory: otherCategory, consultee: 'Count fixture environment agency 1' }
+					},
+					{
+						id: ids.otherCategoryTwo,
+						type: 'Feature',
+						geometry: { type: 'Point', coordinates: [-34.5, 45] },
+						properties: { consulteeCategory: otherCategory, consultee: 'Count fixture environment agency 2' }
+					}
+				]
+			});
+
+			for (const testCase of countCases) {
+				const count = await countConsulteeAreasExcluding(dbClient, testCase.category, testCase.existingIds);
+
+				assert.equal(count - countsBeforeFixtures.get(testCase.name)!, testCase.addedAreas, testCase.name);
+			}
+		} finally {
+			await cleanupCountFixtures();
+		}
+	});
+
 	test('load, get and findIntersecting round-trip a stored area', async (t) => {
 		if (!dbAvailable) return skipIfDbUnavailable(t);
 

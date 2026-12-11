@@ -1,7 +1,11 @@
 import type { ManageService } from '#service';
-import { findOtherCases } from '@pins/identify-consultees-database/src/geospatial/case-boundaries.ts';
+import {
+	countCaseReferencesExcluding,
+	findOtherCases
+} from '@pins/identify-consultees-database/src/geospatial/case-boundaries.ts';
 import {
 	consulteeAreaDetails,
+	countConsulteeAreasExcluding,
 	findConsulteeAreasByName,
 	findConsulteeAreasByNameStart
 } from '@pins/identify-consultees-database/src/geospatial/consultee-areas.ts';
@@ -211,6 +215,18 @@ async function computeNameCandidates(service: ManageService, context: CategoryCo
 	];
 }
 
+async function countUnaddedConsulteeAreas(service: ManageService, context: CategoryContext): Promise<number> {
+	if (context.category === NEARBY_NSIPS) {
+		const existingCaseIds = listedIds(context);
+		const count = await countCaseReferencesExcluding(service.db, [context.project.id, ...existingCaseIds]);
+		return count;
+	}
+
+	const listed = listedIds(context);
+	const count = await countConsulteeAreasExcluding(service.db, context.category, [...listed]);
+	return count;
+}
+
 /**
  * The page, with the form's entered values and errors if a submit failed - and, after a name that
  * several consultees have, every one of them among the suggestions, to choose from.
@@ -223,6 +239,26 @@ async function renderAddPage(
 	matching: NameCandidate[] = []
 ): Promise<void> {
 	const { project, ruleset, category, selection } = context;
+
+	const remainingAdds = await countUnaddedConsulteeAreas(service, context);
+	if (remainingAdds <= 0) {
+		service.logger.info(`No available consultees to add for category: ${context.category}.`);
+		const viewModel: AddConsulteeViewModel = {
+			pageHeading: 'Add a consultee',
+			pageCaption: categoryDisplayName(category),
+			backLinkUrl: consulteesUrl(project.id, ruleset.id, category, selection),
+			formAction: addConsulteeUrl(project.id, ruleset.id, category, selection),
+			nearbySuggestions: [],
+			suggestionsUrl: '',
+			addForm: form,
+			notification: {
+				titleText: 'Important',
+				html: '<h3 class="govuk-notification-banner__heading">All available consultees have already been added.</h3>'
+			}
+		};
+		res.render(VIEW, viewModel);
+		return;
+	}
 
 	// one suggestion per consultee, those sharing a name told apart (labelCandidates). Nearby NSIP
 	// candidates cover every other case, so the ones already listed are left out of the suggestions

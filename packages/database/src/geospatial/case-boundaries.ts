@@ -500,6 +500,33 @@ export async function searchCaseBoundaries(dbClient: PrismaClient, options: Sear
 	};
 }
 
+const CASE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Count case references excluding those which belong to any of the specified case IDs.
+ * Filters out any IDs that are not valid UUIDs.
+ */
+export async function countCaseReferencesExcluding(dbClient: PrismaClient, excludedCaseIds: string[]): Promise<number> {
+	const batchJson = JSON.stringify(excludedCaseIds.filter((id) => CASE_ID.test(id)).map((id) => ({ id })));
+
+	const rows = await withDeadlockRetry(
+		() => dbClient.$queryRaw<{ total: bigint }[]>`
+			WITH existingIds AS (
+				SELECT * FROM OPENJSON(${batchJson}) WITH (id UNIQUEIDENTIFIER)
+			)
+			SELECT COUNT(DISTINCT boundary.caseReference) AS total
+			FROM case_boundary AS boundary
+			WHERE NOT EXISTS (
+				SELECT 1
+				FROM case_boundary AS site
+				WHERE site.id IN (SELECT [id] FROM existingIds)
+					AND site.caseReference = boundary.caseReference
+			)
+		`
+	);
+	return Number(rows[0].total);
+}
+
 /**
  * Another case near a site - its newest shapefile - for the report's Nearby NSIPs: the other
  * Nationally Significant Infrastructure Projects a case's consultees may need to know about.

@@ -569,6 +569,37 @@ export async function findConsulteeAreasByNameStart(
 	}));
 }
 
+const AREA_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The number of consultee_area rows in `category` excluding those with IDs in `existingIds`.
+ * Filters out any IDs that are not valid UUIDs.
+ */
+export async function countConsulteeAreasExcluding(
+	dbClient: PrismaClient,
+	category: string,
+	existingIds: string[]
+): Promise<number> {
+	const batchJson = JSON.stringify(existingIds.filter((id) => AREA_ID.test(id)).map((id) => ({ id })));
+
+	const rows = await withDeadlockRetry(
+		() => dbClient.$queryRaw<{ count: number }[]>`
+			WITH existing AS (
+				SELECT * FROM OPENJSON(${batchJson}) WITH (id UNIQUEIDENTIFIER)
+			)
+			SELECT COUNT(*) AS count
+			FROM consultee_area AS area
+			WHERE area.consulteeCategory = ${category}
+				AND NOT EXISTS (
+					SELECT 1
+					FROM existing AS excluded
+					WHERE excluded.id = area.id
+				)
+		`
+	);
+	return Number(rows[0].count);
+}
+
 // names asked about at a time - well inside SQL Server's 2,100 parameters to a query
 const SHARED_NAME_BATCH_SIZE = 500;
 
@@ -614,9 +645,6 @@ export interface ConsulteeAreaDetail {
 
 // the categories whose areas lie within a council area - named for it when they share a name
 const WITHIN_A_COUNCIL_AREA = ['Parish, town and community councils'];
-
-// a consultee_area id - anything else in a list of ids would fail the whole query's conversion
-const AREA_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Each consultee's details, by lowercase id, to tell apart consultees that share a name: its

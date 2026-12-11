@@ -49,6 +49,16 @@ const E2E_ADDED_CONSULTEES = ['First Test Consultee', 'Second Test Consultee'].m
 	properties: { consulteeCategory: 'Parish, town and community councils', consultee }
 }));
 
+const E2E_REMOVED_CONSULTEE = {
+	id: 'e2e00000-0000-0000-0003-000000000001',
+	type: 'Feature' as const,
+	geometry: { type: 'Point' as const, coordinates: [-1.3, 60.7] },
+	properties: {
+		consulteeCategory: 'Parish, town and community councils',
+		consultee: 'E2E Removed Consultee'
+	}
+};
+
 // two parish councils of the same name, far from the sample case like the ones above, for the add
 // page to tell apart - by region, as no council area reaches them
 const E2E_TWIN_PARISH = 'E2E Twin Parish';
@@ -583,11 +593,11 @@ test.describe('manage journeys', () => {
 
 	test('adding a removed consultee back clears its removal', async ({ page }) => {
 		test.slow();
-		const consultee = E2E_ADDED_CONSULTEES[1];
+		const consultee = E2E_REMOVED_CONSULTEE;
 		const db = newDatabaseClient(connectionString);
 		try {
-			await deleteE2eAddedConsultees(db);
-			await loadConsulteeAreas(db, { type: 'FeatureCollection', features: E2E_ADDED_CONSULTEES });
+			await db.$executeRaw`DELETE FROM consultee_area WHERE id = ${consultee.id}`;
+			await loadConsulteeAreas(db, { type: 'FeatureCollection', features: [consultee] });
 
 			const add = Buffer.from(
 				JSON.stringify({
@@ -628,7 +638,7 @@ test.describe('manage journeys', () => {
 				r: 'Needed after all'
 			});
 		} finally {
-			await deleteE2eAddedConsultees(db);
+			await db.$executeRaw`DELETE FROM consultee_area WHERE id = ${consultee.id}`;
 			await db.$disconnect();
 		}
 	});
