@@ -1,7 +1,7 @@
 import type { ConsulteeMatch, Ruleset } from '@pins/identify-consultees-database/src/geospatial/rulesets.ts';
 import assert from 'node:assert';
 import { describe, it } from 'node:test';
-import { categorySettings, parseReportConfig } from '../../../../report-config.ts';
+import { parseReportConfig } from '../../../../report-config.ts';
 import { NEARBY_NSIPS } from '../../nearby-nsips.ts';
 import type { ConsulteeAreaRecord, ReportExport } from './workbook.ts';
 import {
@@ -1097,7 +1097,24 @@ tabs:
 		);
 	});
 
-	it("builds each tab from config/report.yaml's own columns and metadata", () => {
+	it('builds each tab from the supplied report config columns and metadata', () => {
+		const config = parseReportConfig(`
+version: 2
+defaults:
+  columns: [consultee]
+  metadata: none
+  mapKm: 10
+tabs:
+  Administrative boundaries:
+    columns: [consultee, region, whyIdentifiedShort]
+    metadata: { CODE: External code }
+  Energy:
+    columns: [category, subcategory, distanceKm, source]
+    metadata: { LAT: Tab latitude }
+    categories:
+      Electricity generators with compulsory purchase order powers:
+        metadata: { PRIMARY_TYPE: Technology kind, STATUS: Project status }
+`);
 		const generator = {
 			...match('g', 'Electricity generators with compulsory purchase order powers', 'Solar Farm', 'odd', 2_500),
 			reasons: [{ type: 'condition' as const, conditionId: 'generators' }]
@@ -1135,45 +1152,27 @@ tabs:
 						record('a', { consultee: 'Abbey', metadata: JSON.stringify({ CODE: 'E04000001', NAME: 'Abbey', FID: 7 }) })
 					]
 				])
-			})
+			}),
+			config
 		);
 		const energy = categorySheet(sheets, 'Electricity generators with compulsory purchase order powers');
-		// the attributes come from config/report.yaml as it stands, so adding or removing one there
-		// doesn't need this test changing - it checks the tab follows the config, not what's in it
-		const listed = categorySettings('Electricity generators with compulsory purchase order powers').metadata;
-		assert.ok(Array.isArray(listed) && listed.some(({ attribute }) => attribute === 'PRIMARY_TYPE'));
-		const headings = [...new Set(listed.map(({ heading }) => heading))];
 		assert.deepStrictEqual(rowValues(energy.data[0]), [
-			'ID',
-			'Consultee',
 			'Category',
 			'Subcategory',
-			'Subcategory description',
 			'Distance from site (km)',
-			'Why identified',
 			'Source',
-			// every attribute the category lists, blank where this consultee has none
-			...headings
+			'Technology kind',
+			'Project status'
 		]);
-		const primaryType = listed.find(({ attribute }) => attribute === 'PRIMARY_TYPE')!.heading;
-		assert.deepStrictEqual(
-			rowValues(energy.data[1]).slice(-headings.length),
-			headings.map((heading) => (heading === primaryType ? 'Solar' : null))
-		);
+		assert.deepStrictEqual(rowValues(energy.data[1]).slice(-2), ['Solar', null]);
 		const admin = categorySheet(sheets, 'Parish, town and community councils');
-		// only the attributes listed - CODE, not NAME (the Consultee column already has it) or FID
 		assert.deepStrictEqual(rowValues(admin.data[0]), [
-			'ID',
 			'Consultee',
-			'Category',
-			'Why identified',
+			'Region',
 			'Why identified reason code',
-			'Source',
 			'External code'
 		]);
 		assert.deepStrictEqual(rowValues(admin.data[1]).slice(-1), ['E04000001']);
-		// no tab shows a consultee's region
-		assert.ok(sheets.slice(1).every((sheet) => !rowValues(sheet.data[0]).includes('Region')));
 	});
 
 	it('omits the unwanted public body and energy metadata and normalises transport booleans', () => {
