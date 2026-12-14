@@ -305,8 +305,13 @@ export function buildMapPdf(input: MapPdfInput): Promise<Buffer> {
 			.fillColor(TEXT_COLOUR)
 			.text(pdfText(consultee.name), MARGIN + indent, doc.y, { width: width - indent });
 		doc.font('Helvetica').fontSize(9).fillColor(SECONDARY_TEXT_COLOUR);
-		for (const line of consultee.identified) {
-			doc.text(pdfText(line), { width: width - indent });
+		const identified = consultee.identified.map(pdfText);
+		if (identified.length > 1) {
+			doc.list(identified, MARGIN + indent, doc.y, { width: width - indent });
+		} else {
+			for (const line of identified) {
+				doc.text(line, { width: width - indent });
+			}
 		}
 		if (!consultee.mapped) {
 			doc.font('Helvetica-Oblique').text('Manually added - not on the map', { width: width - indent });
