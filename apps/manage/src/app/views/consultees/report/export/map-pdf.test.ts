@@ -82,6 +82,28 @@ describe('report map PDF', () => {
 		assert.equal(lines.filter((line) => /^Project \d \(EN01000\d\)$/.test(line)).length, 5);
 	});
 
+	it('bullets multiple reasons for listing a consultee, but not a single reason', async () => {
+		const lines = pdfTextLines(
+			await buildMapPdf(
+				input({
+					consultees: [
+						{
+							name: 'Multiple reasons',
+							identified: ['Intersects the site', 'Within 2 km of the site'],
+							mapped: true
+						},
+						{ name: 'Single reason', identified: ['Only one reason'], mapped: true }
+					]
+				})
+			)
+		);
+
+		assert.ok(lines.includes('Intersects the site'));
+		assert.ok(lines.includes('Within 2 km of the site'));
+		assert.ok(lines.includes('Only one reason'));
+		assert.ok(!lines.some((line) => line === '\x95 Only one reason'));
+	});
+
 	it('keys host and bordering authorities apart, and the category colour only for any others', async () => {
 		const keyed = (authorities: NonNullable<MapPdfInput['colours']['authorities']>) =>
 			buildMapPdf(input({ colours: { ...input().colours, authorities } })).then(pdfTextLines);
