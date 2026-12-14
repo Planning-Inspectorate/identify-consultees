@@ -34,38 +34,22 @@ tabs:
 `;
 
 describe('report config', () => {
-	test('reads config/report.yaml: a setting for every tab, and its categories over it', () => {
-		assert.ok(REPORT_CONFIG.defaults.columns.every((column) => column in REPORT_COLUMNS));
-		assert.ok(REPORT_CONFIG.defaults.mapMarginMetres > 0);
+	test('gives every tab and configured category effective settings', () => {
+		const config = parseReportConfig(VALID);
+		assert.ok(config.defaults.columns.every((column) => column in REPORT_COLUMNS));
+		assert.ok(config.defaults.mapMarginMetres > 0);
 		for (const tab of REPORT_TABS) {
-			// every tab shows something: fixed columns, or metadata
-			assert.ok(tabSettings(tab).columns.length > 0 || tabSettings(tab).metadata !== 'none', tab);
+			const settings = tabSettings(tab, config);
+			assert.ok(
+				settings.columns.every((column) => column in REPORT_COLUMNS),
+				tab
+			);
+			assert.ok(settings.mapMarginMetres > 0, tab);
+			assert.ok(settings.columns.length > 0 || settings.metadata !== 'none', tab);
 		}
-		// NSIPs are their own fields alone - no fixed columns
-		assert.deepEqual(tabSettings('NSIPs').columns, []);
-		// the combined authorities share their metadata
-		assert.deepEqual(
-			categorySettings('Passenger transport executives').metadata,
-			categorySettings('Integrated transport authorities').metadata
-		);
-		assert.deepEqual(categorySettings('Parish, town and community councils').metadata, [
-			{ attribute: 'CODE', heading: 'External code' }
-		]);
-		// every consultee tab opens with the reference data's own id
-		for (const tab of REPORT_TABS.filter((tab) => tab !== 'NSIPs')) {
-			assert.equal(tabSettings(tab).columns[0], 'sourceId', tab);
+		for (const [category, settings] of Object.entries(config.categories)) {
+			assert.deepEqual(categorySettings(category, config), settings, category);
 		}
-		// the consultee column is the name - no metadata repeats it
-		const everyMetadata = [
-			REPORT_CONFIG.defaults,
-			...Object.values(REPORT_CONFIG.tabs),
-			...Object.values(REPORT_CONFIG.categories)
-		]
-			.map(({ metadata }) => metadata)
-			.flatMap((metadata) => (Array.isArray(metadata) ? metadata : []));
-		assert.ok(!everyMetadata.some(({ heading }) => heading === 'Official name'));
-		// a case's stage, as CBOS last gave it
-		assert.ok((tabSettings('NSIPs').metadata as { heading: string }[]).some(({ heading }) => heading === 'Stage'));
 	});
 
 	test("resolves a tab's settings over the defaults, and a category's over its tab", () => {

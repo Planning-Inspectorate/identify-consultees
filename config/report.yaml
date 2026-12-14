@@ -57,6 +57,7 @@ defaults:
 tabs:
   Administrative boundaries:
     columns: [sourceId, consultee, category, whyIdentified, whyIdentifiedShort, source]
+    metadata: { CODE: ONS Code }
     categories:
       'Parish, town and community councils':
         { summary: 'Parish, town and community councils', sheet: Parish and community councils }
