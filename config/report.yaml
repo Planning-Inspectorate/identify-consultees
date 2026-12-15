@@ -159,12 +159,8 @@ tabs:
       Ministry of Defence safeguarding areas:
         summary: Ministry of Defence safeguarding areas
         sheet: MOD safeguarding areas
-        metadata:
-          CODE: External code
-          NAME: Site name
-          PLAN_REF: Plan reference
-          PLAN_ZONE: Plan zone
-          PLAN_CRITERIA: Plan criteria
+        # its Subcategory is the area's plan zone (the data pipeline sets it)
+        metadata: { PLAN_CRITERIA: Plan criteria }
       Ministry of Defence low flying areas:
         { summary: Ministry of Defence low flying areas, sheet: MOD low flying areas }
       Mining remediation authority: { summary: Mining remediation authority }
