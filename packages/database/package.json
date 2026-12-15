@@ -22,7 +22,7 @@
     "@azure/storage-blob": "*",
     "@prisma/adapter-mssql": "*",
     "@prisma/client": "*",
-    "js-yaml": "^5.5.0"
+    "js-yaml": "^5.5.1"
   },
   "devDependencies": {
     "prisma": "*"
