@@ -47,9 +47,9 @@
   },
   "dependencies": {
     "@azure/identity": "^4.14.1",
-    "@azure/msal-node": "^7.2.3",
+    "@azure/msal-node": "^7.2.4",
     "@azure/storage-blob": "^12.29.0",
-    "@defra/interactive-map": "^0.0.54-alpha",
+    "@defra/interactive-map": "^0.0.55-alpha",
     "@planning-inspectorate/core": "^1.15.2",
     "@prisma/adapter-mssql": "^7.10.1",
     "@prisma/client": "^7.10.1",
@@ -61,7 +61,7 @@
     "nunjucks": "^3.2.4",
     "pino": "^10.4.0",
     "pino-pretty": "^13.2.0",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.6"
   },
   "optionalDependencies": {
     "react": "19.3.1",
