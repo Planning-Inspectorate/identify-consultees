@@ -6,7 +6,7 @@
 azure-functions==1.25.0
 # >=2.4.3: 2.4.2 ships no plain cp314 manylinux wheel (only free-threaded cp314t), so the
 # Python 3.14 build container would fall back to a source build needing FreeTDS headers.
-pymssql==2.4.6
+pymssql==2.4.8
 # CBOS (the IDAS back office) is reached as the app's managed identity - see cbos/. mssql-python
 # bundles its own ODBC driver and accepts an azure-identity credential, which pymssql can't.
 azure-identity==1.27.1
